@@ -1,0 +1,784 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\ActivityLog;
+use App\Models\Announcement;
+use App\Models\Complaint;
+use App\Models\ComplaintCategory;
+use App\Models\ComplaintType;
+use App\Models\Payment;
+use App\Models\Market;
+use App\Models\PaymentSetting;
+use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+class SipPasarTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(DatabaseSeeder::class);
+    }
+
+    public function test_landing_page_and_auth_pages_are_accessible(): void
+    {
+        $home = $this->get('/');
+        $home->assertStatus(200);
+        $home->assertSee('Pelayanan Pasar Rakyat');
+        $home->assertDontSee('Ajukan Pengaduan');
+        $home->assertDontSee('Pantau Perkembangan');
+        $home->assertDontSee('Info Pengumuman');
+        $this->get('/login')->assertStatus(200)
+            ->assertSee('id="toggle_password"', false)
+            ->assertSee('aria-label="Lihat kata sandi"', false)
+            ->assertDontSee('Lihat Kata Sandi')
+            ->assertDontSee('Lupa Password?');
+        $this->get('/forgot-password')->assertStatus(200);
+        $registerPage = $this->get('/register');
+        $registerPage->assertStatus(200);
+        $registerPage->assertDontSee('Wajib diisi');
+        $registerPage->assertDontSee('Area/Zona Pasar');
+        $registerPage->assertSee('Nomor Kios/Lapak');
+        $registerPage->assertSee('Nama Lengkap <span class="text-red-600 text-xs">*</span>', false);
+        $registerPage->assertSee('<label for="address" class="block text-sm font-medium text-gray-700 mb-1">Alamat</label>', false);
+        $registerPage->assertSee('<label for="phone" class="block text-sm font-medium text-gray-700 mb-1">Nomor Telepon</label>', false);
+        $registerPage->assertSee("toggleRegisterPassword('password'", false);
+        $registerPage->assertSee("toggleRegisterPassword('password_confirmation'", false);
+        $this->get('/admin/login')->assertStatus(200);
+    }
+
+    public function test_user_registration_creates_pending_user(): void
+    {
+        $response = $this->post('/register', [
+            'name' => 'Pedagang Baru',
+            'address' => 'Jl. Pasar Baru No. 12',
+            'phone' => '081299998888',
+            'email' => 'baru@sip-pasar.test',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'user_type' => 'merchant',
+            'stall_number' => 'C-10',
+        ]);
+
+        $response->assertRedirect('/login');
+        $this->assertDatabaseHas('users', [
+            'email' => 'baru@sip-pasar.test',
+            'address' => 'Jl. Pasar Baru No. 12',
+            'role' => 'user',
+            'user_type' => 'merchant',
+            'status' => 'pending',
+        ]);
+
+        // Registrasi tanpa alamat dan tanpa nomor telepon (keduanya opsional) tetap berhasil
+        $this->post('/register', [
+            'name' => 'Pengunjung Tanpa Alamat',
+            'email' => 'tanpaalamat@sip-pasar.test',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'user_type' => 'visitor',
+        ])->assertRedirect('/login');
+
+        $this->assertDatabaseHas('users', [
+            'email' => 'tanpaalamat@sip-pasar.test',
+            'address' => null,
+            'phone' => null,
+            'status' => 'pending',
+        ]);
+    }
+
+    public function test_user_and_admin_login_and_logout(): void
+    {
+        // User login
+        $response = $this->post('/login', [
+            'email' => 'pedagang@sip-pasar.test',
+            'password' => 'password',
+        ]);
+        $response->assertRedirect('/user/dashboard');
+        $this->assertAuthenticated();
+
+        // Logout
+        $this->post('/logout')->assertRedirect('/login');
+        $this->assertGuest();
+        $this->get('/user/dashboard')->assertRedirect('/login');
+
+        // Guest pages & authenticated pages send no-store cache headers
+        $loginRes = $this->get('/login');
+        $loginRes->assertStatus(200);
+        $this->assertStringContainsString('no-store', $loginRes->headers->get('Cache-Control'));
+
+        // Authenticated merchant/visitor redirected away from /login, /register, /admin/login to user.dashboard
+        $merchant = User::where('email', 'pedagang@sip-pasar.test')->first();
+        $visitor = User::where('email', 'pengunjung@sip-pasar.test')->first();
+        $admin = User::where('email', 'admin@sip-pasar.test')->first();
+
+        foreach ([$merchant, $visitor] as $u) {
+            $this->actingAs($u)->get('/login')->assertRedirect('/user/dashboard');
+            $this->actingAs($u)->get('/register')->assertRedirect('/user/dashboard');
+            $this->actingAs($u)->get('/admin/login')->assertRedirect('/user/dashboard');
+            $dashRes = $this->actingAs($u)->get('/user/dashboard');
+            $dashRes->assertStatus(200);
+            $this->assertStringContainsString('no-store', $dashRes->headers->get('Cache-Control'));
+        }
+
+        // Authenticated admin redirected away from /login, /register, /admin/login to admin.dashboard
+        $this->actingAs($admin)->get('/login')->assertRedirect('/admin/dashboard');
+        $this->actingAs($admin)->get('/register')->assertRedirect('/admin/dashboard');
+        $this->actingAs($admin)->get('/admin/login')->assertRedirect('/admin/dashboard');
+        $adminDashRes = $this->actingAs($admin)->get('/admin/dashboard');
+        $adminDashRes->assertStatus(200);
+        $this->assertStringContainsString('no-store', $adminDashRes->headers->get('Cache-Control'));
+
+        // Ensure guest before testing admin login
+        $this->post('/logout')->assertRedirect('/login');
+        $this->assertGuest();
+
+        // Non-admin cannot login via admin login
+        $this->post('/admin/login', [
+            'email' => 'pedagang@sip-pasar.test',
+            'password' => 'password',
+        ])->assertSessionHasErrors('email');
+        $this->assertGuest();
+
+        // Admin login
+        $this->post('/admin/login', [
+            'email' => 'admin@sip-pasar.test',
+            'password' => 'password',
+        ])->assertRedirect('/admin/dashboard');
+        $this->assertAuthenticated();
+    }
+
+    public function test_role_and_status_middleware_restrictions(): void
+    {
+        $pending = User::where('email', 'pending@sip-pasar.test')->first();
+        $verified = User::where('email', 'pedagang@sip-pasar.test')->first();
+
+        // Pending user cannot access complaint creation
+        $this->actingAs($pending)->get('/user/complaints/create')
+            ->assertRedirect('/user/dashboard');
+
+        // Verified user cannot access admin dashboard
+        $this->actingAs($verified)->get('/admin/dashboard')
+            ->assertStatus(403);
+    }
+
+    public function test_admin_can_verify_and_reject_user_with_activity_log(): void
+    {
+        $admin = User::where('email', 'admin@sip-pasar.test')->first();
+        $pending = User::where('email', 'pending@sip-pasar.test')->first();
+
+        $this->actingAs($admin)->patch("/admin/users/{$pending->id}/verify")
+            ->assertRedirect();
+
+        $this->assertEquals('verified', $pending->fresh()->status);
+        $this->assertDatabaseHas('activity_logs', [
+            'user_id' => $admin->id,
+            'action' => 'verify_user',
+            'subject_id' => $pending->id,
+        ]);
+
+        $this->actingAs($admin)->get('/admin/users')
+            ->assertStatus(200)
+            ->assertSee('Filter')
+            ->assertDontSee('Atur Ulang');
+
+        $this->actingAs($admin)->patch("/admin/users/{$pending->id}/reject")
+            ->assertRedirect();
+
+        $this->assertEquals('rejected', $pending->fresh()->status);
+        $this->assertDatabaseHas('activity_logs', [
+            'user_id' => $admin->id,
+            'action' => 'reject_user',
+            'subject_id' => $pending->id,
+        ]);
+    }
+
+    public function test_dynamic_complaint_types_api_and_complaint_creation_with_payment(): void
+    {
+        Storage::fake('local');
+
+        $merchant = User::where('email', 'pedagang@sip-pasar.test')->first();
+        $retribusi = ComplaintCategory::where('slug', 'retribusi')->first();
+        $type = $retribusi->complaintTypes()->first();
+
+        // Dynamic types endpoint
+        $this->actingAs($merchant)->get("/user/api/categories/{$retribusi->id}/types")
+            ->assertStatus(200)
+            ->assertJson(['requires_payment' => true]);
+
+        // Check create form view
+        $createView = $this->actingAs($merchant)->get('/user/complaints/create');
+        $createView->assertStatus(200);
+        $createView->assertSee('Kategori Pengaduan');
+        $createView->assertSee('Nama atau Alamat Pasar Tujuan');
+        $createView->assertSee('Tuliskan nama atau alamat pasar tempat masalah terjadi.');
+        $createView->assertSee('Detail Lokasi / Blok Kios di Pasar (Opsional)');
+        $createView->assertSee('Kronologi Pengaduan');
+        $createView->assertSee('Kirim Pengaduan');
+        $createView->assertDontSee('— Pilih Pasar Tujuan Pengaduan —');
+        $createView->assertDontSee('Jenis Kendala');
+        $createView->assertDontSee('Judul Pengaduan');
+        $createView->assertDontSee('>Batal<', false);
+
+        // Validation fails if target_market_name is missing
+        $this->actingAs($merchant)->post('/user/complaints', [
+            'category_id' => $retribusi->id,
+            'description' => 'Description here',
+        ])->assertSessionHasErrors(['target_market_name']);
+
+        // Create complaint with attachment & payment proof (no title, no complaint_type_id)
+        $response = $this->actingAs($merchant)->post('/user/complaints', [
+            'category_id' => $retribusi->id,
+            'target_market_name' => 'Pasar 16 Ilir, Palembang',
+            'description' => 'Saya ditagih dua kali pada tanggal yang sama.',
+            'market_location' => 'Blok A-12',
+            'incident_at' => '2026-11-20',
+            'attachment' => UploadedFile::fake()->image('bukti_tagihan.jpg'),
+            'has_payment' => '1',
+            'payment_method' => 'bank_transfer',
+            'bank_name' => 'BRI',
+            'reference_number' => 'REF-998877',
+            'payment_stall_number' => 'A-12',
+            'payment_proof' => UploadedFile::fake()->image('struk_bri.jpg'),
+        ]);
+
+        $response->assertRedirect('/user/complaints');
+
+        $complaint = Complaint::where('description', 'Saya ditagih dua kali pada tanggal yang sama.')->first();
+        $this->assertNotNull($complaint);
+        $this->assertNull($complaint->title);
+        $this->assertNull($complaint->complaint_type_id);
+        $this->assertEquals('Pasar 16 Ilir, Palembang', $complaint->target_market_name);
+        $this->assertEquals('Blok A-12', $complaint->market_location);
+        $this->assertNotNull($complaint->attachment_path);
+        Storage::disk('local')->assertExists($complaint->attachment_path);
+
+        $this->assertNotNull($complaint->payment);
+        $this->assertEquals('bank_transfer', $complaint->payment->payment_method);
+        Storage::disk('local')->assertExists($complaint->payment->payment_proof);
+    }
+
+    public function test_idor_protection_on_complaints_and_files(): void
+    {
+        Storage::fake('local');
+
+        $merchant = User::where('email', 'pedagang@sip-pasar.test')->first();
+        $visitor = User::where('email', 'pengunjung@sip-pasar.test')->first();
+        $category = ComplaintCategory::first();
+
+        $path = UploadedFile::fake()->image('rahasia.jpg')->store('complaints/attachments', 'local');
+
+        $complaint = Complaint::create([
+            'user_id' => $merchant->id,
+            'category_id' => $category->id,
+            'title' => 'Keluhan Privat Pedagang',
+            'description' => 'Deskripsi keluhan.',
+            'attachment_path' => $path,
+            'status' => 'pending',
+        ]);
+
+        // Owner can view & download
+        $this->actingAs($merchant)->get("/user/dashboard")
+            ->assertStatus(200)
+            ->assertSee($category->name)
+            ->assertDontSee("{$complaint->id} &mdash; {$category->name}", false);
+        $this->actingAs($merchant)->get("/user/complaints")
+            ->assertStatus(200)
+            ->assertSee('Kategori')
+            ->assertSee('Pasar Tujuan')
+            ->assertSee('Tanggal')
+            ->assertSee('Status')
+            ->assertSee('Aksi')
+            ->assertSee('Rincian')
+            ->assertDontSee('Nomor Pengaduan');
+        $this->actingAs($merchant)->get("/user/complaints/{$complaint->id}")
+            ->assertStatus(200)
+            ->assertDontSee('Unduh Lampiran');
+        $this->actingAs($merchant)->get("/user/complaints/{$complaint->id}/attachment")->assertStatus(404);
+
+        // Another user cannot view (IDOR prevention) and attachment download route is disabled
+        $this->actingAs($visitor)->get("/user/complaints/{$complaint->id}")->assertStatus(403);
+        $this->actingAs($visitor)->get("/user/complaints/{$complaint->id}/attachment")->assertStatus(404);
+    }
+
+    public function test_admin_can_update_complaint_and_verify_payment(): void
+    {
+        $admin = User::where('email', 'admin@sip-pasar.test')->first();
+        $merchant = User::where('email', 'pedagang@sip-pasar.test')->first();
+        $category = ComplaintCategory::where('slug', 'retribusi')->first();
+
+        $complaint = Complaint::create([
+            'user_id' => $merchant->id,
+            'category_id' => $category->id,
+            'target_market_name' => 'Pasar Cinde Palembang',
+            'market_location' => 'Lantai 1, Kios B-05',
+            'title' => 'Cek Pembayaran',
+            'description' => 'Mohon dicek.',
+            'status' => 'pending',
+        ]);
+
+        // Admin dashboard shows simplified 4 complaint cards & 2 payment cards
+        $adminDash = $this->actingAs($admin)->get('/admin/dashboard');
+        $adminDash->assertStatus(200);
+        $adminDash->assertSee('Total Pengaduan');
+        $adminDash->assertSee('Menunggu Keputusan');
+        $adminDash->assertSee('Pengaduan Diterima');
+        $adminDash->assertSee('Pengaduan Ditolak');
+        $adminDash->assertDontSee('Menunggu Tindakan');
+        $adminDash->assertDontSee('Sedang Diproses');
+        $adminDash->assertDontSee('Pengaduan Selesai');
+        $adminDash->assertSee('Belum Dibayar');
+        $adminDash->assertSee('Menunggu Verifikasi Pembayaran');
+        $adminDash->assertSee('Pengaduan Terbaru');
+        $adminDash->assertSee('1. ' . $category->name);
+        $adminDash->assertDontSee('1 &mdash; ' . $category->name, false);
+        $adminDash->assertDontSee('Aktivitas Terbaru');
+        $adminDash->assertSee('<span>Log Aktivitas</span>', false);
+        $adminDash->assertDontSee('Total Pengguna');
+        $adminDash->assertDontSee('Total Tagihan');
+        $adminDash->assertDontSee('Statistik Pengguna &amp; Pengaduan', false);
+
+        // Admin detail view shows target market name, kiosk location, Terima & Tolak buttons
+        $adminDetail = $this->actingAs($admin)->get("/admin/complaints/{$complaint->id}");
+        $adminDetail->assertStatus(200);
+        $adminDetail->assertSee('Pengaduan ' . $complaint->id);
+        $adminDetail->assertDontSee('Pengaduan #' . $complaint->id);
+        $adminDetail->assertDontSee('Unduh Lampiran');
+        $adminDetail->assertSee('Menunggu Keputusan');
+        $adminDetail->assertSee('Terima');
+        $this->actingAs($admin)->get("/admin/complaints/{$complaint->id}/attachment")->assertStatus(404);
+        $adminDetail->assertSee('Tolak');
+        $adminDetail->assertSee('Nama atau Alamat Pasar Tujuan');
+        $adminDetail->assertSee('Detail Lokasi / Blok Kios');
+        $adminDetail->assertSee('Pasar Cinde Palembang');
+        $adminDetail->assertSee('Lantai 1, Kios B-05');
+        $adminDetail->assertDontSee('<p class="text-gray-500">Jenis Kendala</p>', false);
+
+        // Admin index search by market name
+        $adminSearch = $this->actingAs($admin)->get('/admin/complaints?search=Cinde');
+        $adminSearch->assertStatus(200);
+        $adminSearch->assertSee('<td class="px-5 py-4 text-sm font-medium text-gray-900">' . $complaint->id . '</td>', false);
+        $adminSearch->assertDontSee('>' . '#' . $complaint->id . '<', false);
+
+        // Verify ascending order on admin complaints list (1, 2, ...)
+        $secondComplaint = Complaint::create([
+            'user_id' => $merchant->id,
+            'category_id' => $category->id,
+            'target_market_name' => 'Pasar 16 Ilir Palembang',
+            'description' => 'Pengaduan kedua.',
+            'status' => 'pending',
+        ]);
+        $adminList = $this->actingAs($admin)->get('/admin/complaints');
+        $adminList->assertStatus(200);
+        $adminList->assertSeeInOrder([
+            '<td class="px-5 py-4 text-sm font-medium text-gray-900">' . $complaint->id . '</td>',
+            '<td class="px-5 py-4 text-sm font-medium text-gray-900">' . $secondComplaint->id . '</td>',
+        ], false);
+
+        // Verify ascending order on user complaints list without Nomor Pengaduan column
+        $userList = $this->actingAs($merchant)->get('/user/complaints');
+        $userList->assertStatus(200);
+        $userList->assertDontSee('Nomor Pengaduan');
+        $userList->assertSeeInOrder([
+            '/user/complaints/' . $complaint->id,
+            '/user/complaints/' . $secondComplaint->id,
+        ], false);
+
+        $payment = Payment::create([
+            'complaint_id' => $complaint->id,
+            'payment_method' => 'qris',
+            'reference_number' => 'QR-123',
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($admin)->patch("/admin/complaints/{$complaint->id}/status", [
+            'status' => 'accepted',
+            'admin_notes' => 'Pengaduan diterima oleh pengelola.',
+        ])->assertRedirect();
+
+        $this->assertEquals('accepted', $complaint->fresh()->status);
+        $this->assertEquals($admin->id, $complaint->fresh()->handled_by);
+        $this->assertNotNull($complaint->fresh()->decided_at);
+
+        // Pengaduan yang sudah diputuskan tidak dapat diputuskan ulang dan tombol keputusan tidak muncul
+        $this->actingAs($admin)->patch("/admin/complaints/{$complaint->id}/status", [
+            'status' => 'rejected',
+        ])->assertRedirect()->assertSessionHas('error');
+        $this->assertEquals('accepted', $complaint->fresh()->status);
+
+        $decidedDetail = $this->actingAs($admin)->get("/admin/complaints/{$complaint->id}");
+        $decidedDetail->assertSee('Diterima');
+        $decidedDetail->assertDontSee('value="accepted"', false);
+
+        // Admin juga dapat menolak pengaduan kedua
+        $this->actingAs($admin)->patch("/admin/complaints/{$secondComplaint->id}/status", [
+            'status' => 'rejected',
+            'admin_notes' => 'Bukti kurang jelas.',
+        ])->assertRedirect();
+        $this->assertEquals('rejected', $secondComplaint->fresh()->status);
+
+        $this->actingAs($admin)->patch("/admin/payments/{$payment->id}/approve", [
+            'admin_notes' => 'Pembayaran valid.',
+        ])->assertRedirect();
+
+        $this->assertEquals('verified', $payment->fresh()->status);
+        $this->assertEquals($admin->id, $payment->fresh()->verified_by);
+        $this->assertNotNull($payment->fresh()->verified_at);
+    }
+
+    public function test_admin_crud_categories_types_and_announcements(): void
+    {
+        $admin = User::where('email', 'admin@sip-pasar.test')->first();
+        $merchant = User::where('email', 'pedagang@sip-pasar.test')->first();
+
+        // Category CRUD
+        $this->actingAs($admin)->post('/admin/categories', [
+            'name' => 'Sanitasi',
+            'description' => 'Masalah sanitasi',
+            'requires_payment' => '0',
+            'is_active' => '1',
+        ])->assertRedirect('/admin/categories');
+
+        $category = ComplaintCategory::where('slug', 'sanitasi')->first();
+        $this->assertNotNull($category);
+
+        // Type CRUD
+        $this->actingAs($admin)->post('/admin/types', [
+            'category_id' => $category->id,
+            'name' => 'Wastafel Rusak',
+            'is_active' => '1',
+        ])->assertRedirect('/admin/types');
+
+        $this->assertDatabaseHas('complaint_types', ['name' => 'Wastafel Rusak']);
+
+        // Announcement CRUD & redesigned create page
+        $createAnnPage = $this->actingAs($admin)->get('/admin/announcements/create');
+        $createAnnPage->assertStatus(200);
+        $createAnnPage->assertSee('Buat Pengumuman');
+        $createAnnPage->assertSee('Buat informasi terbaru untuk pengguna SIP-PASAR.');
+        $createAnnPage->assertSee('Judul Pengumuman');
+        $createAnnPage->assertSee('Isi Pengumuman');
+        $createAnnPage->assertDontSee('Status Pengumuman');
+        $createAnnPage->assertSee('Simpan Pengumuman');
+        $createAnnPage->assertSee('Batal');
+        $createAnnPage->assertDontSee('Buat Pengumuman Baru');
+        $createAnnPage->assertDontSee('name="slug"', false);
+
+        $this->actingAs($admin)->post('/admin/announcements', [
+            'title' => 'Jadwal Pembersihan Pasar',
+            'content' => 'Pembersihan dilakukan hari Minggu.',
+        ])->assertRedirect('/admin/announcements');
+
+        $this->assertDatabaseHas('announcements', [
+            'title' => 'Jadwal Pembersihan Pasar',
+            'slug' => 'jadwal-pembersihan-pasar',
+            'status' => 'published',
+        ]);
+
+        $this->actingAs($merchant)->get('/user/dashboard')
+            ->assertStatus(200)
+            ->assertSee('Jadwal Pembersihan Pasar');
+
+        // Edit Pengumuman: tampilan selaras dengan Buat Pengumuman & update tanpa duplikat
+        $announcement = Announcement::where('slug', 'jadwal-pembersihan-pasar')->first();
+        $editAnnPage = $this->actingAs($admin)->get("/admin/announcements/{$announcement->id}/edit");
+        $editAnnPage->assertStatus(200);
+        $editAnnPage->assertSee('Edit Pengumuman');
+        $editAnnPage->assertSee('Judul Pengumuman');
+        $editAnnPage->assertSee('Isi Pengumuman');
+        $editAnnPage->assertSee('Simpan Perubahan');
+        $editAnnPage->assertSee('Batal');
+        $editAnnPage->assertSee('Jadwal Pembersihan Pasar');
+        $editAnnPage->assertDontSee('name="slug"', false);
+        $editAnnPage->assertDontSee('name="status"', false);
+
+        $countBefore = Announcement::count();
+        $this->actingAs($admin)->put("/admin/announcements/{$announcement->id}", [
+            'title' => 'Jadwal Pembersihan Pasar Terbaru',
+            'content' => 'Pembersihan dilakukan hari Minggu pagi.',
+        ])->assertRedirect('/admin/announcements');
+
+        $this->assertEquals($countBefore, Announcement::count());
+        $this->assertDatabaseHas('announcements', [
+            'id' => $announcement->id,
+            'title' => 'Jadwal Pembersihan Pasar Terbaru',
+            'slug' => 'jadwal-pembersihan-pasar-terbaru',
+            'status' => 'published',
+        ]);
+        $this->actingAs($merchant)->get('/user/dashboard')
+            ->assertStatus(200)
+            ->assertSee('Jadwal Pembersihan Pasar Terbaru');
+    }
+
+    public function test_user_can_update_profile_and_password(): void
+    {
+        $merchant = User::where('email', 'pedagang@sip-pasar.test')->first();
+        $visitor = User::where('email', 'pengunjung@sip-pasar.test')->first();
+        $market = Market::first();
+
+        // 1. Profil Pengunjung: Tidak menampilkan Informasi Lapak atau Pasar Utama
+        $visitorView = $this->actingAs($visitor)->get('/user/profile');
+        $visitorView->assertStatus(200);
+        $visitorView->assertSee('Pengunjung');
+        $visitorView->assertSee('Informasi Pribadi');
+        $visitorView->assertSee('Keamanan Akun');
+        $visitorView->assertSee('Simpan Kata Sandi');
+        $visitorView->assertSee('Kata Sandi Saat Ini');
+        $visitorView->assertSee('Kata Sandi Baru');
+        $visitorView->assertSee('Konfirmasi Kata Sandi Baru');
+        $visitorView->assertDontSee('Informasi Lapak');
+        $visitorView->assertDontSee('Pasar Utama');
+        $visitorView->assertDontSee('Lokasi/Alamat Kios');
+
+        // Pengunjung update profil
+        $this->actingAs($visitor)->put('/user/profile', [
+            'name' => 'Siti Rahayu Updated',
+            'phone' => '081298765432',
+            'address' => 'Jl. Mawar No. 10, RT 01/02',
+            'email' => 'hacked@sip-pasar.test', // Percobaan manipulasi email
+        ])->assertRedirect();
+
+        $visitor->refresh();
+        $this->assertEquals('Siti Rahayu Updated', $visitor->name);
+        $this->assertEquals('Jl. Mawar No. 10, RT 01/02', $visitor->address);
+        $this->assertEquals('pengunjung@sip-pasar.test', $visitor->email); // Email tidak berubah
+
+        // 2. Profil Pedagang: Menampilkan Informasi Lapak, Lokasi/Alamat Kios & Nomor Kios
+        $merchantView = $this->actingAs($merchant)->get('/user/profile');
+        $merchantView->assertStatus(200);
+        $merchantView->assertSee('Pedagang');
+        $merchantView->assertSee('Informasi Pribadi');
+        $merchantView->assertSee('Informasi Lapak');
+        $merchantView->assertSee('Lokasi/Alamat Kios');
+        $merchantView->assertDontSee('Pasar Utama');
+        $merchantView->assertSee('Nomor Kios/Lapak');
+        $merchantView->assertSee('Keamanan Akun');
+        $merchantView->assertSee('Simpan Kata Sandi');
+        $merchantView->assertSee('Kata Sandi Saat Ini');
+        $merchantView->assertSee('Kata Sandi Baru');
+        $merchantView->assertSee('Konfirmasi Kata Sandi Baru');
+
+        // Pedagang update profil
+        $this->actingAs($merchant)->put('/user/profile', [
+            'name' => 'Budi Santoso Updated',
+            'phone' => '081999999999',
+            'address' => 'Jl. Pasar Baru No. 5',
+            'stall_address' => 'Pasar 16 Ilir, Blok A, dekat pintu utara',
+            'stall_number' => 'A-99',
+        ])->assertRedirect();
+
+        $merchant->refresh();
+        $this->assertEquals('Budi Santoso Updated', $merchant->name);
+        $this->assertEquals('Jl. Pasar Baru No. 5', $merchant->address);
+        $this->assertEquals('Pasar 16 Ilir, Blok A, dekat pintu utara', $merchant->stall_address);
+        $this->assertEquals('A-99', $merchant->stall_number);
+
+        // 3. Update password
+        $this->actingAs($merchant)->put('/user/profile/password', [
+            'current_password' => 'password',
+            'password' => 'newpassword123',
+            'password_confirmation' => 'newpassword123',
+        ])->assertRedirect();
+
+        $this->assertTrue(Hash::check('newpassword123', $merchant->fresh()->password));
+    }
+
+    public function test_cleanliness_service_payment_system_lifecycle_and_security(): void
+    {
+        Storage::fake('local');
+
+        $admin = User::where('email', 'admin@sip-pasar.test')->first();
+        $merchant = User::where('email', 'pedagang@sip-pasar.test')->first();
+        $visitor = User::where('email', 'pengunjung@sip-pasar.test')->first();
+        $market = Market::first();
+
+        // 1. Pengunjung TIDAK dapat mengakses fitur pembayaran (403)
+        $this->actingAs($visitor)->get('/user/payments')->assertStatus(403);
+
+        // 2. Administrator membuka halaman Buat Tagihan Baru (5 kolom sederhana tanpa Jenis Pembayaran & Keterangan)
+        $billCreatePage = $this->actingAs($admin)->get('/admin/bills/create');
+        $billCreatePage->assertStatus(200);
+        $billCreatePage->assertSee('Buat Tagihan Baru');
+        $billCreatePage->assertSee('Pilih Pedagang');
+        $billCreatePage->assertSee('Pilih Pasar');
+        $billCreatePage->assertSee('Periode Tagihan');
+        $billCreatePage->assertSee('Nominal Tagihan (Rp)');
+        $billCreatePage->assertSee('Tanggal Jatuh Tempo');
+        $billCreatePage->assertSee('Simpan Tagihan');
+        $billCreatePage->assertDontSee('Jenis Pembayaran');
+        $billCreatePage->assertDontSee('Keterangan (opsional)');
+        $billCreatePage->assertDontSee('text-red-500">*</span>', false);
+        $billCreatePage->assertDontSee('>Batal<', false);
+
+        // Administrator membuat tagihan baru untuk pedagang (tanpa mengirim payment_type)
+        $createResponse = $this->actingAs($admin)->post('/admin/bills', [
+            'user_id' => $merchant->id,
+            'market_id' => $market->id,
+            'billing_period' => 'Desember 2026',
+            'amount' => 50000,
+            'due_date' => '2026-12-31',
+        ]);
+        $createResponse->assertRedirect('/admin/bills');
+
+        $bill = Payment::where('user_id', $merchant->id)
+            ->where('billing_period', 'Desember 2026')
+            ->first();
+
+        $this->assertNotNull($bill);
+        $this->assertEquals('unpaid', $bill->status);
+        $this->assertEquals('Pembayaran Layanan Kebersihan Pasar', $bill->payment_type);
+        $this->assertEquals(50000, $bill->amount);
+        $this->assertDatabaseHas('activity_logs', [
+            'user_id' => $admin->id,
+            'action' => 'create_bill',
+            'subject_id' => $bill->id,
+        ]);
+
+        // 3. Pedagang dapat melihat tagihan pada halaman Pembayaran Saya
+        $indexResponse = $this->actingAs($merchant)->get('/user/payments');
+        $indexResponse->assertStatus(200);
+        $indexResponse->assertSee($bill->bill_number);
+        $indexResponse->assertSee('Desember 2026');
+        $indexResponse->assertSee('Belum Dibayar');
+
+        // 4. Pedagang dapat melihat detail tagihan dan info rekening tujuan
+        $detailResponse = $this->actingAs($merchant)->get("/user/payments/{$bill->id}");
+        $detailResponse->assertStatus(200);
+        $detailResponse->assertSee('Bank Mandiri');
+        $detailResponse->assertSee('123-00-9876543-2');
+        $detailResponse->assertSee('UPTD Pengelola Pasar Rakyat');
+
+        // 5. Anti-IDOR: Pengunjung & User lain tidak bisa melihat tagihan ini
+        $this->actingAs($visitor)->get("/user/payments/{$bill->id}")->assertStatus(403);
+
+        // 6. Pedagang mengunggah bukti transfer
+        $proofFile = UploadedFile::fake()->image('bukti_transfer.jpg');
+        $payResponse = $this->actingAs($merchant)->post("/user/payments/{$bill->id}/pay", [
+            'transfer_date' => now()->toDateString(),
+            'payment_proof' => $proofFile,
+            'user_notes' => 'Sudah ditransfer via mobile banking.',
+        ]);
+        $payResponse->assertRedirect("/user/payments/{$bill->id}");
+
+        $bill->refresh();
+        $this->assertEquals('pending', $bill->status);
+        $this->assertNotNull($bill->proof_path);
+        Storage::disk('local')->assertExists($bill->proof_path);
+
+        // 7. Administrator dapat melihat bukti pembayaran dan halaman Rincian Tagihan (tidak ada menu Verifikasi Pembayaran di sidebar)
+        $this->actingAs($admin)->get("/admin/payments/{$bill->id}/proof")->assertStatus(200);
+        $adminBillDetail = $this->actingAs($admin)->get("/admin/bills/{$bill->id}");
+        $adminBillDetail->assertStatus(200);
+        $adminBillDetail->assertSee('Terima');
+        $adminBillDetail->assertSee('Tolak');
+        $adminBillDetail->assertDontSee('<span>Verifikasi Pembayaran</span>', false);
+
+        // 8. Administrator menolak pembayaran (tanpa wajib mengisi alasan penolakan)
+        $rejectResponse = $this->actingAs($admin)->patch("/admin/payments/{$bill->id}/reject", []);
+        $rejectResponse->assertRedirect("/admin/bills/{$bill->id}");
+
+        $bill->refresh();
+        $this->assertEquals('rejected', $bill->status);
+        $this->assertEquals('Pembayaran ditolak oleh administrator.', $bill->rejection_reason);
+        $this->assertDatabaseHas('activity_logs', [
+            'user_id' => $admin->id,
+            'action' => 'reject_payment',
+            'subject_id' => $bill->id,
+        ]);
+
+        // 9. Pedagang melihat status ditolak pada halaman detail
+        $this->actingAs($merchant)->get("/user/payments/{$bill->id}")
+            ->assertStatus(200)
+            ->assertSee('Pembayaran Sebelumnya Ditolak')
+            ->assertSee('Pembayaran ditolak oleh administrator.');
+
+        // 10. Pedagang mengunggah ulang bukti transfer
+        $newProof = UploadedFile::fake()->image('bukti_transfer_jelas.png');
+        $this->actingAs($merchant)->post("/user/payments/{$bill->id}/pay", [
+            'transfer_date' => now()->toDateString(),
+            'payment_proof' => $newProof,
+            'user_notes' => 'Ini bukti transfer yang sudah jelas.',
+        ])->assertRedirect("/user/payments/{$bill->id}");
+
+        $bill->refresh();
+        $this->assertEquals('pending', $bill->status);
+
+        // 11. Administrator memverifikasi dan menyetujui pembayaran
+        $approveResponse = $this->actingAs($admin)->patch("/admin/payments/{$bill->id}/approve", [
+            'admin_notes' => 'Bukti valid, lunas.',
+        ]);
+        $approveResponse->assertRedirect("/admin/bills/{$bill->id}");
+
+        // Pastikan pembayaran yang sudah terverifikasi tidak dapat diverifikasi ulang
+        $this->actingAs($admin)->patch("/admin/payments/{$bill->id}/approve", [])
+            ->assertRedirect("/admin/bills/{$bill->id}")
+            ->assertSessionHas('error');
+
+        $bill->refresh();
+        $this->assertEquals('verified', $bill->status);
+        $this->assertEquals($admin->id, $bill->verified_by);
+        $this->assertNotNull($bill->verified_at);
+        $this->assertDatabaseHas('activity_logs', [
+            'user_id' => $admin->id,
+            'action' => 'verify_payment',
+            'subject_id' => $bill->id,
+        ]);
+
+        // 12. Pedagang melihat status terverifikasi dan tidak dapat mengirim ulang
+        $this->actingAs($merchant)->get("/user/payments/{$bill->id}")
+            ->assertStatus(200)
+            ->assertSee('Pembayaran Telah Terverifikasi Resmi');
+
+        // Percobaan kirim ulang pada tagihan yang sudah terverifikasi dicegah
+        $this->actingAs($merchant)->post("/user/payments/{$bill->id}/pay", [
+            'transfer_date' => now()->toDateString(),
+            'payment_proof' => UploadedFile::fake()->image('coba.jpg'),
+        ])->assertSessionHas('error');
+
+        // 13. Pedagang dapat mengunduh bukti miliknya sendiri secara aman
+        $this->actingAs($merchant)->get("/user/payments/{$bill->id}/proof")->assertStatus(200);
+
+        // User lain tidak dapat mengunduh bukti milik pedagang ini (IDOR prevention)
+        $this->actingAs($visitor)->get("/user/payments/{$bill->id}/proof")->assertStatus(403);
+
+        // 14. Admin melihat halaman pengaturan yang disederhanakan dan dapat memperbarui pengaturan
+        $settingsPage = $this->actingAs($admin)->get('/admin/payment-settings');
+        $settingsPage->assertStatus(200);
+        $settingsPage->assertSee('Informasi rekening dan tarif merupakan data simulasi untuk keperluan pengujian sistem SIP-PASAR.');
+        $settingsPage->assertSee('Informasi Rekening Tujuan');
+        $settingsPage->assertSee('Petunjuk Pembayaran');
+        $settingsPage->assertSee('Pengaturan Tarif Pembayaran');
+        $settingsPage->assertSee('Simpan Pengaturan');
+        $settingsPage->assertDontSee('Catatan Legalitas / Keterangan Simulasi');
+        $settingsPage->assertDontSee('Tandai Rekening & Tarif sebagai Data Simulasi');
+
+        $this->actingAs($admin)->put('/admin/payment-settings', [
+            'bank_name' => 'Bank Mandiri UPTD',
+            'bank_account_number' => '999-00-1111222-3',
+            'bank_account_holder' => 'UPTD Pasar Induk',
+            'payment_instructions' => "1. Cek tagihan.\n2. Lakukan transfer simulasi.\n3. Unggah bukti.",
+            'simulation_rate' => 60000,
+            'billing_period_type' => 'Bulanan',
+            'is_active' => '1',
+        ])->assertRedirect();
+
+        $settings = PaymentSetting::getSettings();
+        $this->assertEquals('Bank Mandiri UPTD', $settings->bank_name);
+        $this->assertEquals(60000, $settings->simulation_rate);
+
+        // Pedagang melihat petunjuk pembayaran terbaru pada halaman rincian tagihan
+        $this->actingAs($merchant)->get("/user/payments/{$bill->id}")
+            ->assertStatus(200)
+            ->assertSee('Bank Mandiri UPTD')
+            ->assertSee('Cek tagihan.')
+            ->assertSee('Lakukan transfer simulasi.')
+            ->assertSee('Unggah bukti.');
+    }
+}
