@@ -185,3 +185,193 @@ Berikut merupakan struktur direktori utama pada project SIP-PASAR beserta fungsi
 ```bash
 php artisan test
 ```
+
+---
+
+# Fitur
+
+Berikut adalah dokumentasi visual antarmuka aplikasi **SIP-PASAR** berdasarkan peran pengguna dan alur layanan yang tersedia.
+
+### A. Halaman Umum
+
+Halaman umum dapat diakses oleh seluruh calon pengguna sebelum masuk ke dalam sistem, meliputi halaman beranda informasi layanan pasar rakyat serta halaman pendaftaran akun baru untuk Pedagang dan Pengunjung.
+
+<table>
+  <tr>
+    <td align="center" width="50%" valign="top">
+      <img src="./zimage/1.HalamanBeranda.png" alt="Halaman Beranda SIP-PASAR" width="100%" />
+      <br />
+      <strong>1. Halaman Beranda</strong><br />
+      <sub>Menampilkan informasi utama SIP-PASAR, alur layanan pasar rakyat, serta akses menuju halaman masuk dan pendaftaran akun.</sub>
+    </td>
+    <td align="center" width="50%" valign="top">
+      <img src="./zimage/2.HalamanPendaftaranAkunBaru.png" alt="Halaman Pendaftaran Akun Baru" width="100%" />
+      <br />
+      <strong>2. Halaman Pendaftaran Akun Baru</strong><br />
+      <sub>Formulir registrasi untuk mendaftar sebagai Pedagang atau Pengunjung, dilengkapi pilihan jenis akun dan tombol lihat kata sandi.</sub>
+    </td>
+  </tr>
+</table>
+
+### B. Administrator
+
+Panel Administrator menyediakan fitur pengelolaan menyeluruh mulai dari ringkasan dasbor, verifikasi akun pengguna, pengelolaan pengaduan beserta video dokumentasi, pengelolaan tagihan dan pengaturan pembayaran, kategori, jenis kendala, pengumuman, hingga log aktivitas administrator.
+
+<table>
+  <tr>
+    <td align="center" width="50%" valign="top">
+      <img src="./zimage/3.DashboardAdmin.png" alt="Dashboard Administrator" width="100%" />
+      <br />
+      <strong>3. Dashboard Administrator</strong><br />
+      <sub>Menampilkan ringkasan jumlah pengaduan, ringkasan pembayaran tagihan, serta daftar pengaduan terbaru yang masuk.</sub>
+    </td>
+    <td align="center" width="50%" valign="top">
+      <img src="./zimage/4.HalamanVerifikasiAkun(Admin).png" alt="Verifikasi Akun Pengguna Admin" width="100%" />
+      <br />
+      <strong>4. Verifikasi Akun Pengguna</strong><br />
+      <sub>Daftar akun Pedagang dan Pengunjung yang mendaftar, dilengkapi pencarian, filter status verifikasi, dan pagination.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%" valign="top">
+      <img src="./zimage/5.HalamanRincianVerifikasiAkun(Admin).png" alt="Rincian Verifikasi Akun Admin" width="100%" />
+      <br />
+      <strong>5. Rincian Verifikasi Akun</strong><br />
+      <sub>Menampilkan data lengkap pendaftar beserta tombol Verifikasi atau Tolak untuk menentukan status keaktifan akun.</sub>
+    </td>
+    <td align="center" width="50%" valign="top">
+      <img src="./zimage/6.HalamanPengaduan(Admin).png" alt="Manajemen Pengaduan Admin" width="100%" />
+      <br />
+      <strong>6. Manajemen Pengaduan</strong><br />
+      <sub>Daftar seluruh pengaduan pengguna dengan pencarian, filter status serta kategori, pagination, dan akses ke rincian pengaduan.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%" valign="top">
+      <img src="./zimage/7.RincianPengaduan(Admin).png" alt="Rincian Pengaduan dan Video Dokumentasi Admin" width="100%" />
+      <br />
+      <strong>7. Rincian Pengaduan dan Dokumentasi</strong><br />
+      <sub>Menampilkan detail pelapor, lokasi, kronologi, pemutar video dokumentasi pengaduan, serta panel keputusan Terima atau Tolak.</sub>
+    </td>
+    <td align="center" width="50%" valign="top">
+      <img src="./zimage/8.DaftarTagihanPedagang(Admin).png" alt="Daftar Tagihan Pedagang Admin" width="100%" />
+      <br />
+      <strong>8. Pengelolaan Tagihan Pedagang</strong><br />
+      <sub>Daftar tagihan layanan kebersihan untuk pedagang, dilengkapi filter pasar, periode, status, pencarian, dan tombol buat tagihan baru.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%" valign="top">
+      <img src="./zimage/9.RincianDaftarTagihan(Admin).png" alt="Rincian Daftar Tagihan Admin" width="100%" />
+      <br />
+      <strong>9. Rincian Tagihan</strong><br />
+      <sub>Menampilkan informasi tagihan, status pembayaran, bukti transfer yang diunggah pedagang, serta aksi verifikasi atau penolakan.</sub>
+    </td>
+    <td align="center" width="50%" valign="top">
+      <img src="./zimage/10.PengaturanPembayaran(Admin).png" alt="Pengaturan Pembayaran Admin" width="100%" />
+      <br />
+      <strong>10. Pengaturan Pembayaran</strong><br />
+      <sub>Mengelola informasi rekening tujuan simulasi, petunjuk pembayaran untuk pedagang, serta tarif dan periode penagihan.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%" valign="top">
+      <img src="./zimage/11.Kategori(Admin).png" alt="Manajemen Kategori Pengaduan Admin" width="100%" />
+      <br />
+      <strong>11. Pengelolaan Kategori Pengaduan</strong><br />
+      <sub>Mengelola daftar kategori pengaduan, status aktif, serta ketentuan kewajiban pembayaran pada masing-masing kategori.</sub>
+    </td>
+    <td align="center" width="50%" valign="top">
+      <img src="./zimage/12.JenisKendala(Admin).png" alt="Manajemen Jenis Kendala Admin" width="100%" />
+      <br />
+      <strong>12. Pengelolaan Jenis Kendala</strong><br />
+      <sub>Mengelola daftar jenis kendala yang terhubung dengan setiap kategori pengaduan beserta slug dan status aktifnya.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%" valign="top">
+      <img src="./zimage/13.Pengumuman(Admin).png" alt="Manajemen Pengumuman Admin" width="100%" />
+      <br />
+      <strong>13. Pengelolaan Pengumuman</strong><br />
+      <sub>Mengelola pengumuman resmi pasar mulai dari pembuatan, pembaruan, hingga penghapusan pengumuman bagi pengguna.</sub>
+    </td>
+    <td align="center" width="50%" valign="top">
+      <img src="./zimage/14.LogAktivitas(Admin).png" alt="Log Aktivitas Administrator" width="100%" />
+      <br />
+      <strong>14. Log Aktivitas Administrator</strong><br />
+      <sub>Mencatat riwayat tindakan administrator secara otomatis dengan label aksi berbahasa Indonesia, filter tanggal, pencarian, dan pagination.</sub>
+    </td>
+  </tr>
+</table>
+
+### C. Pedagang
+
+Akun Pedagang dapat mengakses dasbor ringkasan, melihat daftar dan mengajukan pengaduan baru beserta video dokumentasi, memantau serta membayar tagihan layanan kebersihan, dan mengelola profil lapak/kios.
+
+<table>
+  <tr>
+    <td align="center" width="50%" valign="top">
+      <img src="./zimage/15.DashboarPedagang.png" alt="Dashboard Pedagang" width="100%" />
+      <br />
+      <strong>15. Dashboard Pedagang</strong><br />
+      <sub>Menampilkan akses cepat pembuatan pengaduan, daftar pengaduan saya, serta pengumuman resmi terbaru dari pengelola pasar.</sub>
+    </td>
+    <td align="center" width="50%" valign="top">
+      <img src="./zimage/16.HalamanPengaduanPedagang.png" alt="Daftar Pengaduan Pedagang" width="100%" />
+      <br />
+      <strong>16. Daftar Pengaduan Pedagang</strong><br />
+      <sub>Menampilkan riwayat pengaduan yang pernah dikirimkan oleh pedagang beserta status keputusan dan tautan rincian.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%" valign="top">
+      <img src="./zimage/17.FormPengaduanPedagang.png" alt="Formulir Pengajuan Pengaduan Pedagang" width="100%" />
+      <br />
+      <strong>17. Formulir Pengajuan Pengaduan</strong><br />
+      <sub>Formulir untuk menyampaikan pengaduan lengkap dengan kategori, pasar tujuan, lokasi kios, kronologi, dan unggah video dokumentasi.</sub>
+    </td>
+    <td align="center" width="50%" valign="top">
+      <img src="./zimage/18.PembayaranPedagang.png" alt="Pembayaran Tagihan dan Riwayat Pembayaran Pedagang" width="100%" />
+      <br />
+      <strong>18. Pembayaran Tagihan &amp; Riwayat Pembayaran</strong><br />
+      <sub>Menampilkan daftar tagihan kebersihan dalam tabel ringkas, filter status/pasar/periode, serta tombol Bayar dan Lihat Rincian.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center" valign="top">
+      <img src="./zimage/19.ProfilPedagang.png" alt="Profil Pedagang" width="50%" />
+      <br />
+      <strong>19. Profil Pedagang</strong><br />
+      <sub>Halaman untuk memperbarui data pribadi, informasi kios/lapak dan zona pasar, serta pengaturan kata sandi akun pedagang.</sub>
+    </td>
+  </tr>
+</table>
+
+### D. Pengunjung
+
+Akun Pengunjung dapat melihat informasi pengumuman pada dasbor, mengajukan serta memantau daftar pengaduan terkait kondisi pasar, dan memperbarui profil pribadi.
+
+<table>
+  <tr>
+    <td align="center" width="50%" valign="top">
+      <img src="./zimage/20.DashboardPengunjung.png" alt="Dashboard Pengunjung" width="100%" />
+      <br />
+      <strong>20. Dashboard Pengunjung</strong><br />
+      <sub>Menampilkan ringkasan pengaduan milik pengunjung, tombol cepat buat pengaduan, dan daftar pengumuman pasar terbaru.</sub>
+    </td>
+    <td align="center" width="50%" valign="top">
+      <img src="./zimage/21.HalamanPengaduanPengunjung.png" alt="Daftar Pengaduan Pengunjung" width="100%" />
+      <br />
+      <strong>21. Daftar Pengaduan Pengunjung</strong><br />
+      <sub>Menampilkan daftar pengaduan yang diajukan pengunjung lengkap dengan kategori, pasar tujuan, tanggal, status, dan rincian.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center" valign="top">
+      <img src="./zimage/22.ProfilPengunjung.png" alt="Profil Pengunjung" width="50%" />
+      <br />
+      <strong>22. Profil Pengunjung</strong><br />
+      <sub>Halaman pengaturan akun pengunjung untuk memperbarui nama, email, nomor telepon, alamat, serta kata sandi.</sub>
+    </td>
+  </tr>
+</table>
