@@ -905,4 +905,83 @@ class SipPasarTest extends TestCase
         $this->actingAs($visitor)->get("/admin/complaints/{$visitorComplaint->id}/video")->assertStatus(403);
         $this->actingAs($merchant)->get("/admin/complaints/{$visitorComplaint->id}/video")->assertStatus(403);
     }
+
+    public function test_admin_activity_logs_human_labels_pagination_and_filters(): void
+    {
+        $admin = User::where('email', 'admin@sip-pasar.test')->first();
+        $secondAdmin = User::create([
+            'name' => 'Admin Pasar Kedua',
+            'email' => 'admin2@sip-pasar.test',
+            'password' => bcrypt('password'),
+            'role' => 'admin',
+            'status' => 'verified',
+        ]);
+
+        // Buat 12 log aktivitas lintas waktu (terbaru & lama)
+        for ($i = 1; $i <= 12; $i++) {
+            $num = str_pad((string) $i, 2, '0', STR_PAD_LEFT);
+            ActivityLog::create([
+                'user_id' => $i === 1 ? $secondAdmin->id : $admin->id,
+                'action' => match ($i) {
+                    1 => 'create_announcement',
+                    2 => 'verify_payment',
+                    3 => 'update_complaint_status',
+                    4 => 'custom_audit_action',
+                    default => 'login',
+                },
+                'description' => "Aktivitas historis nomor {$num}",
+                'ip_address' => '127.0.0.1',
+                'created_at' => now()->subDays(13 - $i),
+            ]);
+        }
+
+        // 1. Halaman default: 10 per halaman, tanpa IP Address, tanpa kode mentah di tabel, label Bahasa Indonesia
+        $page1 = $this->actingAs($admin)->get('/admin/activity-logs');
+        $page1->assertStatus(200);
+        $page1->assertSee('Log Aktivitas Administrator');
+        $page1->assertDontSee('IP Address');
+        $page1->assertDontSee('127.0.0.1');
+        $page1->assertDontSee('font-mono');
+        $page1->assertSee('Menampilkan 1–10 dari 12 aktivitas');
+        $page1->assertSee('Sebelumnya');
+        $page1->assertSee('Selanjutnya');
+        // Terbaru (hari ini-1: nomor 12) muncul di halaman 1, terlama (nomor 01 & 02) di halaman 2
+        $page1->assertSee('Aktivitas historis nomor 12');
+        $page1->assertSee('Custom Audit Action');
+        $page1->assertDontSee('Aktivitas historis nomor 01');
+
+        // 2. Halaman 2 menampilkan aktivitas lama beserta label manusiawi
+        $page2 = $this->actingAs($admin)->get('/admin/activity-logs?page=2');
+        $page2->assertStatus(200);
+        $page2->assertSee('Menampilkan 11–12 dari 12 aktivitas');
+        $page2->assertSee('Aktivitas historis nomor 02');
+        $page2->assertSee('Memverifikasi Pembayaran');
+        $page2->assertSee('Aktivitas historis nomor 01');
+        $page2->assertSee('Membuat Pengumuman');
+        $page2->assertDontSee('>create_announcement<', false);
+        $page2->assertDontSee('>verify_payment<', false);
+
+        // 3. Pilihan per_page=20 menampilkan semua 12 data
+        $perPage20 = $this->actingAs($admin)->get('/admin/activity-logs?per_page=20');
+        $perPage20->assertStatus(200);
+        $perPage20->assertSee('Menampilkan 1–12 dari 12 aktivitas');
+        $perPage20->assertSee('Aktivitas historis nomor 01');
+
+        // 4. Pencarian nama administrator & filter jenis aktivitas & tanggal
+        $searchAdmin = $this->actingAs($admin)->get('/admin/activity-logs?search=Admin+Pasar+Kedua');
+        $searchAdmin->assertStatus(200);
+        $searchAdmin->assertSee('Aktivitas historis nomor 01');
+        $searchAdmin->assertDontSee('Aktivitas historis nomor 02');
+
+        $filterAction = $this->actingAs($admin)->get('/admin/activity-logs?action=verify_payment');
+        $filterAction->assertStatus(200);
+        $filterAction->assertSee('Aktivitas historis nomor 02');
+        $filterAction->assertDontSee('Aktivitas historis nomor 03');
+
+        $targetDate = now()->subDays(11)->toDateString();
+        $filterDate = $this->actingAs($admin)->get("/admin/activity-logs?date_from={$targetDate}&date_to={$targetDate}");
+        $filterDate->assertStatus(200);
+        $filterDate->assertSee('Aktivitas historis nomor 02');
+        $filterDate->assertDontSee('Aktivitas historis nomor 12');
+    }
 }
