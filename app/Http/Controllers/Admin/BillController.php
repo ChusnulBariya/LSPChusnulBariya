@@ -42,7 +42,7 @@ class BillController extends Controller
             });
         }
 
-        $bills = $query->latest('id')->paginate(15);
+        $bills = $query->latest('id')->paginate(5)->withQueryString();
         $markets = Market::where('is_active', true)->get();
 
         return view('admin.bills.index', compact('bills', 'markets'));

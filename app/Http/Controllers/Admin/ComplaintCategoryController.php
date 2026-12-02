@@ -12,7 +12,7 @@ class ComplaintCategoryController extends Controller
 {
     public function index()
     {
-        $categories = ComplaintCategory::withCount('complaints', 'complaintTypes')->paginate(15);
+        $categories = ComplaintCategory::withCount('complaints', 'complaintTypes')->paginate(5)->withQueryString();
         return view('admin.categories.index', compact('categories'));
     }
 

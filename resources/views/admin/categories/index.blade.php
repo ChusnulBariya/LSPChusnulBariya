@@ -43,6 +43,6 @@
             </tbody>
         </table>
     </div>
-    @if($categories->hasPages())<div class="px-5 py-4 border-t border-gray-100">{{ $categories->links() }}</div>@endif
+    @include('admin.partials.pagination', ['paginator' => $categories])
 </div>
 @endsection

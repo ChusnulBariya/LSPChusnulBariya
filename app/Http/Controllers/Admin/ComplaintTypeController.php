@@ -13,7 +13,7 @@ class ComplaintTypeController extends Controller
 {
     public function index()
     {
-        $types = ComplaintType::with('category')->paginate(15);
+        $types = ComplaintType::with('category')->paginate(5)->withQueryString();
         return view('admin.types.index', compact('types'));
     }
 

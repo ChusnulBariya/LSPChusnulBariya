@@ -1046,4 +1046,112 @@ class SipPasarTest extends TestCase
         $complaintsPage2->assertSee('Pasar Uji 06');
         $complaintsPage2->assertSee('Pasar Uji 07');
     }
+
+    public function test_admin_bills_categories_types_announcements_paginate_five_per_page(): void
+    {
+        $admin = User::where('email', 'admin@sip-pasar.test')->first();
+        $merchant = User::where('email', 'pedagang@sip-pasar.test')->first();
+        $market = Market::first();
+        $category = ComplaintCategory::first();
+
+        // 1. Daftar Tagihan: 6 tagihan -> 5 di halaman 1, 1 di halaman 2, filter terjaga
+        for ($i = 1; $i <= 6; $i++) {
+            $num = str_pad((string) $i, 2, '0', STR_PAD_LEFT);
+            Payment::create([
+                'bill_number' => "TAG-PAGE-{$num}",
+                'user_id' => $merchant->id,
+                'market_id' => $market->id,
+                'created_by' => $admin->id,
+                'payment_type' => 'Layanan Kebersihan',
+                'billing_period' => 'Desember 2026',
+                'amount' => 50000,
+                'due_date' => now()->addDays(10),
+                'status' => 'unpaid',
+            ]);
+        }
+
+        $billsPage1 = $this->actingAs($admin)->get('/admin/bills?status=unpaid&search=TAG-PAGE');
+        $billsPage1->assertStatus(200);
+        $billsPage1->assertSee('Menampilkan 1–5 dari 6 data');
+        $billsPage1->assertSee('TAG-PAGE-06');
+        $billsPage1->assertSee('TAG-PAGE-02');
+        $billsPage1->assertDontSee('TAG-PAGE-01');
+        $billsPage1->assertSee('Sebelumnya');
+        $billsPage1->assertSee('Selanjutnya');
+        $billsPage1->assertSee('status=unpaid&amp;search=TAG-PAGE&amp;page=2', false);
+
+        $billsPage2 = $this->actingAs($admin)->get('/admin/bills?status=unpaid&search=TAG-PAGE&page=2');
+        $billsPage2->assertStatus(200);
+        $billsPage2->assertSee('Menampilkan 6–6 dari 6 data');
+        $billsPage2->assertSee('TAG-PAGE-01');
+
+        // 2. Kategori Pengaduan: pastikan total > 5
+        for ($i = 1; $i <= 5; $i++) {
+            $num = str_pad((string) $i, 2, '0', STR_PAD_LEFT);
+            ComplaintCategory::create([
+                'name' => "Kategori Ekstra {$num}",
+                'slug' => "kategori-ekstra-{$num}",
+                'is_active' => true,
+            ]);
+        }
+
+        $catsPage1 = $this->actingAs($admin)->get('/admin/categories');
+        $catsPage1->assertStatus(200);
+        $catsPage1->assertSee('Menampilkan 1–5 dari 11 data');
+        $catsPage1->assertSee('Sebelumnya');
+        $catsPage1->assertSee('Selanjutnya');
+        $catsPage1->assertDontSee('Kategori Ekstra 04');
+
+        $catsPage2 = $this->actingAs($admin)->get('/admin/categories?page=2');
+        $catsPage2->assertStatus(200);
+        $catsPage2->assertSee('Menampilkan 6–10 dari 11 data');
+        $catsPage2->assertSee('Kategori Ekstra 04');
+
+        // 3. Jenis Kendala: pastikan total > 5
+        for ($i = 1; $i <= 6; $i++) {
+            $num = str_pad((string) $i, 2, '0', STR_PAD_LEFT);
+            ComplaintType::create([
+                'category_id' => $category->id,
+                'name' => "Kendala Ekstra {$num}",
+                'slug' => "kendala-ekstra-{$num}",
+                'is_active' => true,
+            ]);
+        }
+
+        $typesPage1 = $this->actingAs($admin)->get('/admin/types');
+        $typesPage1->assertStatus(200);
+        $typesPage1->assertSee('Menampilkan 1–5 dari');
+        $typesPage1->assertSee('Sebelumnya');
+        $typesPage1->assertSee('Selanjutnya');
+        $typesPage1->assertDontSee('Kendala Ekstra 06');
+
+        $typesPage2 = $this->actingAs($admin)->get('/admin/types?page=2');
+        $typesPage2->assertStatus(200);
+        $typesPage2->assertSee('Menampilkan 6–10 dari');
+        $typesPage2->assertSee('Keamanan');
+
+        // 4. Pengumuman: 6 pengumuman -> 5 di halaman 1 (terbaru), 1 di halaman 2 (terlama)
+        for ($i = 1; $i <= 6; $i++) {
+            $num = str_pad((string) $i, 2, '0', STR_PAD_LEFT);
+            Announcement::create([
+                'title' => "Pengumuman Uji {$num}",
+                'slug' => "pengumuman-uji-{$num}",
+                'content' => "Isi pengumuman {$num}",
+                'status' => 'published',
+                'published_at' => now()->subDays(10 - $i),
+                'created_by' => $admin->id,
+            ]);
+        }
+
+        $annPage1 = $this->actingAs($admin)->get('/admin/announcements');
+        $annPage1->assertStatus(200);
+        $annPage1->assertSee('Sebelumnya');
+        $annPage1->assertSee('Selanjutnya');
+        $annPage1->assertSee('Pengumuman Uji 06');
+        $annPage1->assertDontSee('Pengumuman Uji 01');
+
+        $annPage2 = $this->actingAs($admin)->get('/admin/announcements?page=2');
+        $annPage2->assertStatus(200);
+        $annPage2->assertSee('Pengumuman Uji 01');
+    }
 }

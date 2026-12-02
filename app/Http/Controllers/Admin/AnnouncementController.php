@@ -12,7 +12,7 @@ class AnnouncementController extends Controller
 {
     public function index()
     {
-        $announcements = Announcement::with('creator')->latest()->paginate(15);
+        $announcements = Announcement::with('creator')->latest('published_at')->latest('id')->paginate(5)->withQueryString();
         return view('admin.announcements.index', compact('announcements'));
     }
 

@@ -159,11 +159,7 @@
             </table>
         </div>
 
-        @if($bills->hasPages())
-        <div class="p-4 border-t border-[#E5E7EB]">
-            {{ $bills->links() }}
-        </div>
-        @endif
+        @include('admin.partials.pagination', ['paginator' => $bills])
     </div>
 </div>
 @endsection
