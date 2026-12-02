@@ -78,45 +78,78 @@ Admin memiliki hak akses untuk mengelola dan mengawasi seluruh aktivitas pada si
 
 ## Instalasi & Menjalankan Aplikasi
 
-1. **Clone / Masuk ke Direktori Proyek**
-   ```bash
-   cd sip-pasar
-   ```
+### 1. Clone Repository
 
-2. **Install Dependensi PHP & Node.js**
-   ```bash
-   composer install
-   npm install
-   npm run build
-   ```
+```bash
+git clone https://github.com/ChusnulBariya/LSPPengaduan.git
+cd LSPPengaduan
+```
 
-3. **Konfigurasi Environment & Database**
-   Pastikan MySQL berjalan dan buat database bernama `sip_pasar`:
-   ```sql
-   CREATE DATABASE sip_pasar CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-   ```
-   Sesuaikan file `.env`:
-   ```env
-   APP_NAME=SIP-PASAR
-   DB_CONNECTION=mysql
-   DB_HOST=127.0.0.1
-   DB_PORT=3306
-   DB_DATABASE=sip_pasar
-   DB_USERNAME=root
-   DB_PASSWORD=
-   ```
+### 2. Instal Dependensi
 
-4. **Generate Key & Jalankan Migrasi + Seeder**
-   ```bash
-   php artisan key:generate
-   php artisan migrate --seed
-   ```
+```bash
+composer install
+npm install
+```
 
-5. **Jalankan Server Lokal**
-   ```bash
-   php artisan serve
-   ```
-   Akses aplikasi melalui `http://127.0.0.1:8000`.
+### 3. Konfigurasi Environment
+
+Salin berkas `.env.example` menjadi `.env`:
+
+```bash
+cp .env.example .env
+```
+
+Sesuaikan konfigurasi database pada berkas `.env`:
+
+```env
+APP_NAME=SIP-PASAR
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=sip_pasar
+DB_USERNAME=root
+DB_PASSWORD=
+```
+
+### 4. Membuat Database MySQL
+
+Buat database baru pada MySQL dengan nama `sip_pasar`:
+
+```sql
+CREATE DATABASE sip_pasar CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+### 5. Generate Application Key
+
+```bash
+php artisan key:generate
+```
+
+### 6. Migrasi Database
+
+Jalankan migrasi beserta pengisian data awal (seeder):
+
+```bash
+php artisan migrate --seed
+```
+
+### 7. Menjalankan Aplikasi
+
+Jalankan server pengembangan Laravel dan Vite:
+
+```bash
+php artisan serve
+npm run dev
+```
+
+Akses aplikasi melalui browser di `http://127.0.0.1:8000`.
+
+### 8. Build Asset untuk Produksi
+
+```bash
+npm run build
+```
 
 ## Akun Demo (Pengujian Lokal)
 
@@ -375,3 +408,45 @@ Akun Pengunjung dapat melihat informasi pengumuman pada dasbor, mengajukan serta
     </td>
   </tr>
 </table>
+
+## Instalasi & Menjalankan Aplikasi
+
+1. **Clone Repository**
+   ```Unduh source code SIP-PASAR dari GitHub.
+   
+   ```
+
+2. **Install Dependensi PHP & Node.js**
+   ```bash
+   composer install
+   npm install
+   npm run build
+   ```
+
+3. **Konfigurasi Environment & Database**
+   Pastikan MySQL berjalan dan buat database bernama `sip_pasar`:
+   ```sql
+   CREATE DATABASE sip_pasar CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+   ```
+   Sesuaikan file `.env`:
+   ```env
+   APP_NAME=SIP-PASAR
+   DB_CONNECTION=mysql
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_DATABASE=sip_pasar
+   DB_USERNAME=root
+   DB_PASSWORD=
+   ```
+
+4. **Generate Key & Jalankan Migrasi + Seeder**
+   ```bash
+   php artisan key:generate
+   php artisan migrate --seed
+   ```
+
+5. **Jalankan Server Lokal**
+   ```bash
+   php artisan serve
+   ```
+   Akses aplikasi melalui `http://127.0.0.1:8000`.
