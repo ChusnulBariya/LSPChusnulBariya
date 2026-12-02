@@ -76,80 +76,6 @@ Admin memiliki hak akses untuk mengelola dan mengawasi seluruh aktivitas pada si
 
 11. **Logout**: Mengakhiri sesi administrator dan keluar dari panel pengelolaan SIP-PASAR.
 
-## Instalasi & Menjalankan Aplikasi
-
-### 1. Clone Repository
-
-```bash
-git clone https://github.com/ChusnulBariya/LSPPengaduan.git
-cd LSPPengaduan
-```
-
-### 2. Instal Dependensi
-
-```bash
-composer install
-npm install
-```
-
-### 3. Konfigurasi Environment
-
-Salin berkas `.env.example` menjadi `.env`:
-
-```bash
-cp .env.example .env
-```
-
-Sesuaikan konfigurasi database pada berkas `.env`:
-
-```env
-APP_NAME=SIP-PASAR
-DB_CONNECTION=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_DATABASE=sip_pasar
-DB_USERNAME=root
-DB_PASSWORD=
-```
-
-### 4. Membuat Database MySQL
-
-Buat database baru pada MySQL dengan nama `sip_pasar`:
-
-```sql
-CREATE DATABASE sip_pasar CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-```
-
-### 5. Generate Application Key
-
-```bash
-php artisan key:generate
-```
-
-### 6. Migrasi Database
-
-Jalankan migrasi beserta pengisian data awal (seeder):
-
-```bash
-php artisan migrate --seed
-```
-
-### 7. Menjalankan Aplikasi
-
-Jalankan server pengembangan Laravel dan Vite:
-
-```bash
-php artisan serve
-npm run dev
-```
-
-Akses aplikasi melalui browser di `http://127.0.0.1:8000`.
-
-### 8. Build Asset untuk Produksi
-
-```bash
-npm run build
-```
 
 ## Akun Demo (Pengujian Lokal)
 
@@ -409,44 +335,159 @@ Akun Pengunjung dapat melihat informasi pengumuman pada dasbor, mengajukan serta
   </tr>
 </table>
 
+## Alur Kerja Sistem SIP-PASAR
+
+<h3 align="center">Alur Kerja Sistem SIP-PASAR</h3>
+
+<p align="center">
+  <img
+    src="./zimage/AlurKerjaSIP-PASAR.png"
+    alt="Alur Kerja Sistem SIP-PASAR"
+    width="850"
+  />
+</p>
+
+**1. Admin**
+Admin memiliki akses penuh untuk mengelola:
+- Dashboard
+- Verifikasi Akun
+- Pengaduan
+- Daftar Tagihan
+- Pengaturan Pembayaran
+- Kategori
+- Jenis Kendala
+- Pengumuman
+- Log Aktivitas
+
+**2. Pedagang**
+Pedagang dapat:
+- Login ke aplikasi.
+- Membuat pengaduan.
+- Melihat dan memantau pengaduan.
+- Melihat daftar tagihan.
+- Melakukan pembayaran.
+- Melihat riwayat pembayaran.
+
+**3. Pengunjung Pasar**
+Pengunjung pasar dapat:
+- Login ke aplikasi.
+- Membuat pengaduan.
+
+## Struktur Proyek
+
+```text
+sip-pasar/
+├── app/                                # Kode inti aplikasi Laravel
+│   ├── Http/
+│   │   ├── Controllers/                # Mengelola proses dan permintaan pengguna
+│   │   │   ├── Admin/                  # Controller panel Administrator (verifikasi, pengaduan, tagihan, pengumuman, log)
+│   │   │   ├── Auth/                   # Controller autentikasi (login, registrasi, lupa/reset kata sandi)
+│   │   │   ├── User/                   # Controller fitur Pedagang dan Pengunjung
+│   │   │   └── Controller.php          # Base controller utama
+│   │   └── Middleware/                 # Mengatur pembatasan akses berdasarkan role, verifikasi akun, dan riwayat navigasi
+│   ├── Models/                         # Mengelola model Eloquent dan relasi database
+│   └── Providers/                      # Service provider aplikasi
+├── bootstrap/                          # Berkas inisialisasi dan bootstrap framework Laravel
+├── config/                             # Berkas konfigurasi aplikasi, autentikasi, database, dan penyimpanan
+├── database/
+│   ├── factories/                      # Factory untuk pembuatan data pengujian
+│   ├── migrations/                     # Mendefinisikan struktur tabel database MySQL
+│   └── seeders/                        # Mengisi data awal aplikasi (akun demo, kategori, pasar, pengaturan)
+├── public/                             # Entry point publik (index.php) dan hasil build asset Vite
+├── resources/
+│   ├── css/                            # Mengatur tampilan aplikasi menggunakan Tailwind CSS v4 (app.css)
+│   ├── js/                             # Menyimpan kode JavaScript aplikasi
+│   └── views/                          # Menyimpan halaman antarmuka berbasis Blade
+│       ├── admin/                      # Tampilan panel Administrator
+│       ├── auth/                       # Tampilan halaman login, registrasi, dan pemulihan kata sandi
+│       ├── layouts/                    # Template tata letak utama (app, admin, user)
+│       └── user/                       # Tampilan halaman Pedagang dan Pengunjung
+├── routes/
+│   ├── console.php                     # Pengaturan perintah Artisan console
+│   └── web.php                         # Mengatur alamat URL dan navigasi rute web aplikasi
+├── storage/                            # Penyimpanan file lokal (video dokumentasi, bukti pembayaran), log, dan cache
+├── tests/                              # Pengujian otomatis aplikasi (Feature & Unit tests)
+│   ├── Feature/                        # Pengujian alur fitur aplikasi (SipPasarTest.php)
+│   └── Unit/                           # Pengujian unit
+├── zimage/                             # Menyimpan dokumentasi screenshot halaman dan alur kerja aplikasi
+├── artisan                             # Antarmuka baris perintah (CLI) Laravel
+├── composer.json                       # Daftar dependensi PHP dan skrip Composer
+├── package.json                        # Daftar dependensi frontend (Tailwind CSS, Vite) dan skrip NPM
+├── phpunit.xml                         # Konfigurasi pengujian PHPUnit
+├── vite.config.js                      # Konfigurasi bundler asset frontend Vite dan plugin Tailwind CSS
+└── README.md                           # Dokumentasi utama proyek SIP-PASAR
+```
+
 ## Instalasi & Menjalankan Aplikasi
 
-1. **Clone Repository**
-   ```Unduh source code SIP-PASAR dari GitHub.
-   
-   ```
+### 1. Clone Repository
 
-2. **Install Dependensi PHP & Node.js**
-   ```bash
-   composer install
-   npm install
-   npm run build
-   ```
+```bash
+git clone https://github.com/ChusnulBariya/LSPChusnulBariya.git
+cd LSPPengaduan
+```
 
-3. **Konfigurasi Environment & Database**
-   Pastikan MySQL berjalan dan buat database bernama `sip_pasar`:
-   ```sql
-   CREATE DATABASE sip_pasar CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-   ```
-   Sesuaikan file `.env`:
-   ```env
-   APP_NAME=SIP-PASAR
-   DB_CONNECTION=mysql
-   DB_HOST=127.0.0.1
-   DB_PORT=3306
-   DB_DATABASE=sip_pasar
-   DB_USERNAME=root
-   DB_PASSWORD=
-   ```
+### 2. Instal Dependensi
 
-4. **Generate Key & Jalankan Migrasi + Seeder**
-   ```bash
-   php artisan key:generate
-   php artisan migrate --seed
-   ```
+```bash
+composer install
+npm install
+```
 
-5. **Jalankan Server Lokal**
-   ```bash
-   php artisan serve
-   ```
-   Akses aplikasi melalui `http://127.0.0.1:8000`.
+### 3. Konfigurasi Environment
+
+Salin berkas `.env.example` menjadi `.env`:
+
+```bash
+cp .env.example .env
+```
+
+Sesuaikan konfigurasi database pada berkas `.env`:
+
+```env
+APP_NAME=SIP-PASAR
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=sip_pasar
+DB_USERNAME=root
+DB_PASSWORD=
+```
+
+### 4. Membuat Database MySQL
+
+Buat database baru pada MySQL dengan nama `sip_pasar`:
+
+```sql
+CREATE DATABASE sip_pasar CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```
+
+### 5. Generate Application Key
+
+```bash
+php artisan key:generate
+```
+
+### 6. Migrasi Database
+
+Jalankan migrasi beserta pengisian data awal (seeder):
+
+```bash
+php artisan migrate --seed
+```
+
+### 7. Menjalankan Aplikasi
+
+Jalankan server pengembangan Laravel:
+
+```bash
+php artisan serve
+```
+
+Akses aplikasi melalui browser di `http://127.0.0.1:8000`.
+
+### 8. Build Asset untuk Produksi
+
+```bash
+npm run build
+```
