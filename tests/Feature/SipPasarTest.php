@@ -1167,4 +1167,102 @@ class SipPasarTest extends TestCase
         $annPage2->assertStatus(200);
         $annPage2->assertSee('Pengumuman Uji 01');
     }
+
+    public function test_user_payments_and_complaints_paginate_five_per_page(): void
+    {
+        $admin = User::where('email', 'admin@sip-pasar.test')->first();
+        $merchant = User::where('email', 'pedagang@sip-pasar.test')->first();
+        $visitor = User::where('email', 'pengunjung@sip-pasar.test')->first();
+        $market = Market::first();
+        $category = ComplaintCategory::first();
+
+        // A. Pembayaran Pedagang: 6 tagihan -> 5 di halaman 1, 1 di halaman 2, filter terjaga
+        for ($i = 1; $i <= 6; $i++) {
+            $num = str_pad((string) $i, 2, '0', STR_PAD_LEFT);
+            Payment::create([
+                'bill_number' => "TAG-USER-{$num}",
+                'user_id' => $merchant->id,
+                'market_id' => $market->id,
+                'created_by' => $admin->id,
+                'payment_type' => 'Layanan Kebersihan',
+                'billing_period' => 'Januari 2027',
+                'amount' => 50000,
+                'due_date' => now()->addDays($i),
+                'status' => 'unpaid',
+            ]);
+        }
+
+        $payPage1 = $this->actingAs($merchant)->get('/user/payments?status=unpaid&billing_period=Januari+2027');
+        $payPage1->assertStatus(200);
+        $payPage1->assertSee('Menampilkan 1–5 dari 6 data');
+        $payPage1->assertSee('TAG-USER-06');
+        $payPage1->assertSee('TAG-USER-02');
+        $payPage1->assertDontSee('TAG-USER-01');
+        $payPage1->assertSee('Sebelumnya');
+        $payPage1->assertSee('Selanjutnya');
+        $payPage1->assertSee('status=unpaid&amp;billing_period=Januari%202027&amp;page=2', false);
+
+        $payPage2 = $this->actingAs($merchant)->get('/user/payments?status=unpaid&billing_period=Januari+2027&page=2');
+        $payPage2->assertStatus(200);
+        $payPage2->assertSee('Menampilkan 6–6 dari 6 data');
+        $payPage2->assertSee('TAG-USER-01');
+
+        // B. Pengaduan Pengunjung: 6 pengaduan milik Pengunjung
+        for ($i = 1; $i <= 6; $i++) {
+            $num = str_pad((string) $i, 2, '0', STR_PAD_LEFT);
+            Complaint::create([
+                'user_id' => $visitor->id,
+                'category_id' => $category->id,
+                'target_market_name' => "Pasar Pengunjung {$num}",
+                'description' => "Pengaduan pengunjung {$num}",
+                'status' => 'pending',
+            ]);
+        }
+
+        // C. Pengaduan Pedagang: 6 pengaduan milik Pedagang (tidak tercampur dengan Pengunjung)
+        for ($i = 1; $i <= 6; $i++) {
+            $num = str_pad((string) $i, 2, '0', STR_PAD_LEFT);
+            Complaint::create([
+                'user_id' => $merchant->id,
+                'category_id' => $category->id,
+                'target_market_name' => "Pasar Pedagang {$num}",
+                'description' => "Pengaduan pedagang {$num}",
+                'status' => 'pending',
+            ]);
+        }
+
+        $visitorPage1 = $this->actingAs($visitor)->get('/user/complaints');
+        $visitorPage1->assertStatus(200);
+        $visitorPage1->assertSee('Buat Pengaduan');
+        $visitorPage1->assertSee('Rincian');
+        $visitorPage1->assertSee('Menampilkan 1–5 dari 6 data');
+        $visitorPage1->assertSee('Pasar Pengunjung 01');
+        $visitorPage1->assertSee('Pasar Pengunjung 05');
+        $visitorPage1->assertDontSee('Pasar Pengunjung 06');
+        $visitorPage1->assertDontSee('Pasar Pedagang 01');
+        $visitorPage1->assertSee('Sebelumnya');
+        $visitorPage1->assertSee('Selanjutnya');
+
+        $visitorPage2 = $this->actingAs($visitor)->get('/user/complaints?page=2');
+        $visitorPage2->assertStatus(200);
+        $visitorPage2->assertSee('Menampilkan 6–6 dari 6 data');
+        $visitorPage2->assertSee('Pasar Pengunjung 06');
+
+        $merchantPage1 = $this->actingAs($merchant)->get('/user/complaints');
+        $merchantPage1->assertStatus(200);
+        $merchantPage1->assertSee('Buat Pengaduan');
+        $merchantPage1->assertSee('Rincian');
+        $merchantPage1->assertSee('Menampilkan 1–5 dari 6 data');
+        $merchantPage1->assertSee('Pasar Pedagang 01');
+        $merchantPage1->assertSee('Pasar Pedagang 05');
+        $merchantPage1->assertDontSee('Pasar Pedagang 06');
+        $merchantPage1->assertDontSee('Pasar Pengunjung 01');
+        $merchantPage1->assertSee('Sebelumnya');
+        $merchantPage1->assertSee('Selanjutnya');
+
+        $merchantPage2 = $this->actingAs($merchant)->get('/user/complaints?page=2');
+        $merchantPage2->assertStatus(200);
+        $merchantPage2->assertSee('Menampilkan 6–6 dari 6 data');
+        $merchantPage2->assertSee('Pasar Pedagang 06');
+    }
 }

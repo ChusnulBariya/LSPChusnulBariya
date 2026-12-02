@@ -40,7 +40,7 @@ class PaymentController extends Controller
             $query->where('market_id', $request->market_id);
         }
 
-        $payments = $query->latest('due_date')->paginate(10);
+        $payments = $query->latest('due_date')->paginate(5)->withQueryString();
         $markets = Market::where('is_active', true)->get();
 
         return view('user.payments.index', compact('payments', 'markets'));

@@ -166,8 +166,8 @@
             @endforeach
         </div>
 
-        <div class="mt-3">
-            {{ $payments->links() }}
+        <div class="bg-white border border-[#E5E7EB] rounded-lg overflow-hidden">
+            @include('admin.partials.pagination', ['paginator' => $payments])
         </div>
     @else
         {{-- Empty State --}}

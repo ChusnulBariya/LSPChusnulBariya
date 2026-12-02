@@ -17,7 +17,8 @@ class ComplaintController extends Controller
         $complaints = auth()->user()->complaints()
             ->with(['category', 'market'])
             ->orderBy('id', 'asc')
-            ->paginate(10);
+            ->paginate(5)
+            ->withQueryString();
 
         return view('user.complaints.index', compact('complaints'));
     }

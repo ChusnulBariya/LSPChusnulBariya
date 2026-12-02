@@ -45,10 +45,6 @@
             </tbody>
         </table>
     </div>
-    @if($complaints->hasPages())
-    <div class="px-5 py-4 border-t border-gray-100">
-        {{ $complaints->links() }}
-    </div>
-    @endif
+    @include('admin.partials.pagination', ['paginator' => $complaints])
 </div>
 @endsection
