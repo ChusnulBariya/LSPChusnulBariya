@@ -644,9 +644,17 @@ class SipPasarTest extends TestCase
         // 3. Pedagang dapat melihat tagihan pada halaman Pembayaran Saya
         $indexResponse = $this->actingAs($merchant)->get('/user/payments');
         $indexResponse->assertStatus(200);
+        $indexResponse->assertSee('Lihat tagihan dan riwayat pembayaran Anda.');
+        $indexResponse->assertSee('Nomor Tagihan');
+        $indexResponse->assertSee('Periode');
+        $indexResponse->assertSee('Jatuh Tempo');
+        $indexResponse->assertSee('Nominal');
+        $indexResponse->assertSee('Status');
+        $indexResponse->assertSee('Aksi');
         $indexResponse->assertSee($bill->bill_number);
         $indexResponse->assertSee('Desember 2026');
         $indexResponse->assertSee('Belum Dibayar');
+        $indexResponse->assertSee('Bayar');
 
         // 4. Pedagang dapat melihat detail tagihan dan info rekening tujuan
         $detailResponse = $this->actingAs($merchant)->get("/user/payments/{$bill->id}");
