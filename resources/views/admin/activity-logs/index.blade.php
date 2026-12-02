@@ -7,14 +7,14 @@
     {{-- Filter & Pencarian --}}
     <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-4">
         <form method="GET" action="{{ route('admin.activity-logs.index') }}" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
-            <div class="lg:col-span-3">
+            <div class="lg:col-span-4">
                 <label for="search" class="block text-xs font-medium text-gray-600 mb-1">Pencarian</label>
                 <input type="text" id="search" name="search" value="{{ request('search') }}"
                     placeholder="Nama administrator atau deskripsi..."
                     class="w-full h-9 border border-gray-300 rounded-lg px-3 text-sm focus:ring-2 focus:ring-[#087443] focus:border-[#087443] outline-none">
             </div>
 
-            <div class="lg:col-span-3">
+            <div class="lg:col-span-4">
                 <label for="action" class="block text-xs font-medium text-gray-600 mb-1">Jenis Aktivitas</label>
                 <select id="action" name="action"
                     class="w-full h-9 border border-gray-300 rounded-lg px-3 text-sm bg-white focus:ring-2 focus:ring-[#087443] focus:border-[#087443] outline-none">
@@ -35,16 +35,6 @@
                 <label for="date_to" class="block text-xs font-medium text-gray-600 mb-1">Sampai Tanggal</label>
                 <input type="date" id="date_to" name="date_to" value="{{ request('date_to') }}"
                     class="w-full h-9 border border-gray-300 rounded-lg px-3 text-sm focus:ring-2 focus:ring-[#087443] focus:border-[#087443] outline-none">
-            </div>
-
-            <div class="lg:col-span-2">
-                <label for="per_page" class="block text-xs font-medium text-gray-600 mb-1">Tampilkan</label>
-                <select id="per_page" name="per_page"
-                    class="w-full h-9 border border-gray-300 rounded-lg px-3 text-sm bg-white focus:ring-2 focus:ring-[#087443] focus:border-[#087443] outline-none">
-                    @foreach([10, 20, 50] as $size)
-                        <option value="{{ $size }}" {{ $perPage === $size ? 'selected' : '' }}>{{ $size }} data</option>
-                    @endforeach
-                </select>
             </div>
 
             <div class="sm:col-span-2 lg:col-span-12 flex flex-wrap items-center gap-2 pt-1">

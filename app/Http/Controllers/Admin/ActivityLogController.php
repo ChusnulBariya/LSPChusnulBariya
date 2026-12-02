@@ -32,14 +32,9 @@ class ActivityLogController extends Controller
             $query->whereDate('created_at', '<=', $request->input('date_to'));
         }
 
-        $perPage = (int) $request->input('per_page', 10);
-        if (!in_array($perPage, [10, 20, 50], true)) {
-            $perPage = 10;
-        }
-
         $logs = $query->latest('created_at')
             ->latest('id')
-            ->paginate($perPage)
+            ->paginate(5)
             ->withQueryString();
 
         $recordedActions = ActivityLog::query()
@@ -59,6 +54,6 @@ class ActivityLogController extends Controller
         }
         asort($availableActions);
 
-        return view('admin.activity-logs.index', compact('logs', 'availableActions', 'perPage'));
+        return view('admin.activity-logs.index', compact('logs', 'availableActions'));
     }
 }
