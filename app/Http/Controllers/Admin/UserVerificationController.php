@@ -25,7 +25,7 @@ class UserVerificationController extends Controller
             });
         }
 
-        $users = $query->latest()->paginate(15);
+        $users = $query->latest()->paginate(5)->withQueryString();
 
         return view('admin.users.index', compact('users'));
     }

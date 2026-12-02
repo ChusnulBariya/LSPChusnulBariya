@@ -361,13 +361,14 @@ class SipPasarTest extends TestCase
         $adminDetail->assertSee('Lantai 1, Kios B-05');
         $adminDetail->assertDontSee('<p class="text-gray-500">Jenis Kendala</p>', false);
 
-        // Admin index search by market name
+        // Admin index search by market name without Nomor Pengaduan column
         $adminSearch = $this->actingAs($admin)->get('/admin/complaints?search=Cinde');
         $adminSearch->assertStatus(200);
-        $adminSearch->assertSee('<td class="px-5 py-4 text-sm font-medium text-gray-900">' . $complaint->id . '</td>', false);
-        $adminSearch->assertDontSee('>' . '#' . $complaint->id . '<', false);
+        $adminSearch->assertDontSee('Nomor Pengaduan');
+        $adminSearch->assertSee('/admin/complaints/' . $complaint->id, false);
+        $adminSearch->assertSee('Pasar Cinde Palembang');
 
-        // Verify ascending order on admin complaints list (1, 2, ...)
+        // Verify ascending order on admin complaints list without Nomor Pengaduan column
         $secondComplaint = Complaint::create([
             'user_id' => $merchant->id,
             'category_id' => $category->id,
@@ -377,9 +378,10 @@ class SipPasarTest extends TestCase
         ]);
         $adminList = $this->actingAs($admin)->get('/admin/complaints');
         $adminList->assertStatus(200);
+        $adminList->assertDontSee('Nomor Pengaduan');
         $adminList->assertSeeInOrder([
-            '<td class="px-5 py-4 text-sm font-medium text-gray-900">' . $complaint->id . '</td>',
-            '<td class="px-5 py-4 text-sm font-medium text-gray-900">' . $secondComplaint->id . '</td>',
+            '/admin/complaints/' . $complaint->id,
+            '/admin/complaints/' . $secondComplaint->id,
         ], false);
 
         // Verify ascending order on user complaints list without Nomor Pengaduan column
@@ -983,5 +985,65 @@ class SipPasarTest extends TestCase
         $filterDate->assertStatus(200);
         $filterDate->assertSee('Aktivitas historis nomor 02');
         $filterDate->assertDontSee('Aktivitas historis nomor 12');
+    }
+
+    public function test_admin_users_and_complaints_paginate_five_per_page_and_preserve_filters(): void
+    {
+        $admin = User::where('email', 'admin@sip-pasar.test')->first();
+        $merchant = User::where('email', 'pedagang@sip-pasar.test')->first();
+        $category = ComplaintCategory::first();
+
+        // Buat 6 user tambahan dengan status pending agar total > 5
+        for ($i = 1; $i <= 6; $i++) {
+            $num = str_pad((string) $i, 2, '0', STR_PAD_LEFT);
+            User::create([
+                'name' => "Warga Pasar {$num}",
+                'email' => "warga{$num}@sip-pasar.test",
+                'password' => bcrypt('password'),
+                'role' => 'user',
+                'user_type' => 'visitor',
+                'status' => 'pending',
+                'created_at' => now()->subMinutes(10 - $i),
+            ]);
+        }
+
+        $usersPage1 = $this->actingAs($admin)->get('/admin/users?status=pending&search=Warga+Pasar');
+        $usersPage1->assertStatus(200);
+        $usersPage1->assertSee('Menampilkan 1–5 dari 6 data');
+        $usersPage1->assertSee('Sebelumnya');
+        $usersPage1->assertSee('Selanjutnya');
+        $usersPage1->assertSee('status=pending&amp;search=Warga%20Pasar&amp;page=2', false);
+
+        $usersPage2 = $this->actingAs($admin)->get('/admin/users?status=pending&search=Warga+Pasar&page=2');
+        $usersPage2->assertStatus(200);
+        $usersPage2->assertSee('Menampilkan 6–6 dari 6 data');
+
+        // Buat 7 pengaduan agar total > 5
+        for ($i = 1; $i <= 7; $i++) {
+            $num = str_pad((string) $i, 2, '0', STR_PAD_LEFT);
+            Complaint::create([
+                'user_id' => $merchant->id,
+                'category_id' => $category->id,
+                'target_market_name' => "Pasar Uji {$num}",
+                'description' => "Deskripsi pengaduan {$num}",
+                'status' => 'pending',
+            ]);
+        }
+
+        $complaintsPage1 = $this->actingAs($admin)->get('/admin/complaints?status=pending');
+        $complaintsPage1->assertStatus(200);
+        $complaintsPage1->assertDontSee('Nomor Pengaduan');
+        $complaintsPage1->assertSee('Nama Pelapor');
+        $complaintsPage1->assertSee('Pasar Uji 01');
+        $complaintsPage1->assertSee('Pasar Uji 05');
+        $complaintsPage1->assertDontSee('Pasar Uji 06');
+        $complaintsPage1->assertSee('Sebelumnya');
+        $complaintsPage1->assertSee('Selanjutnya');
+        $complaintsPage1->assertSee('status=pending&amp;page=2', false);
+
+        $complaintsPage2 = $this->actingAs($admin)->get('/admin/complaints?status=pending&page=2');
+        $complaintsPage2->assertStatus(200);
+        $complaintsPage2->assertSee('Pasar Uji 06');
+        $complaintsPage2->assertSee('Pasar Uji 07');
     }
 }

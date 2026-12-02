@@ -35,7 +35,7 @@ class ComplaintController extends Controller
             });
         }
 
-        $complaints = $query->orderBy('id', 'asc')->paginate(15);
+        $complaints = $query->orderBy('id', 'asc')->paginate(5)->withQueryString();
         $categories = ComplaintCategory::where('is_active', true)->get();
 
         return view('admin.complaints.index', compact('complaints', 'categories'));
