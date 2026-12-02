@@ -240,7 +240,7 @@ class SipPasarTest extends TestCase
             'description' => 'Saya ditagih dua kali pada tanggal yang sama.',
             'market_location' => 'Blok A-12',
             'incident_at' => '2026-11-20',
-            'attachment' => UploadedFile::fake()->image('bukti_tagihan.jpg'),
+            'attachment' => UploadedFile::fake()->create('dokumentasi-retribusi.mp4', 1024, 'video/mp4'),
             'has_payment' => '1',
             'payment_method' => 'bank_transfer',
             'bank_name' => 'BRI',
@@ -780,5 +780,121 @@ class SipPasarTest extends TestCase
             ->assertSee('Cek tagihan.')
             ->assertSee('Lakukan transfer simulasi.')
             ->assertSee('Unggah bukti.');
+    }
+
+    public function test_video_documentation_upload_validation_and_admin_playback(): void
+    {
+        Storage::fake('local');
+
+        $admin = User::where('email', 'admin@sip-pasar.test')->first();
+        $merchant = User::where('email', 'pedagang@sip-pasar.test')->first();
+        $visitor = User::where('email', 'pengunjung@sip-pasar.test')->first();
+        $category = ComplaintCategory::where('slug', '!=', 'retribusi')->first() ?? ComplaintCategory::first();
+
+        // 1. Form create menampilkan label & keterangan video dokumentasi
+        $this->actingAs($visitor)->get('/user/complaints/create')
+            ->assertStatus(200)
+            ->assertSee('Video Dokumentasi Pengaduan')
+            ->assertSee('Format: MP4 atau WebM. Maksimal ukuran file 100 MB.')
+            ->assertDontSee('Lampiran Foto/Dokumen');
+
+        // 2. Tolak format non-video (JPG, PDF)
+        $this->actingAs($visitor)->post('/user/complaints', [
+            'category_id' => $category->id,
+            'target_market_name' => 'Pasar Cinde Palembang',
+            'description' => 'Lampiran foto harus ditolak.',
+            'attachment' => UploadedFile::fake()->image('foto.jpg'),
+        ])->assertSessionHasErrors(['attachment']);
+
+        $this->actingAs($merchant)->post('/user/complaints', [
+            'category_id' => $category->id,
+            'target_market_name' => 'Pasar 16 Ilir Palembang',
+            'description' => 'Lampiran PDF harus ditolak.',
+            'attachment' => UploadedFile::fake()->create('dokumen.pdf', 500, 'application/pdf'),
+        ])->assertSessionHasErrors(['attachment']);
+
+        // 3. Tolak video melebihi 100 MB (102400 KB)
+        $this->actingAs($visitor)->post('/user/complaints', [
+            'category_id' => $category->id,
+            'target_market_name' => 'Pasar Cinde Palembang',
+            'description' => 'Video terlalu besar.',
+            'attachment' => UploadedFile::fake()->create('terlalu-besar.mp4', 102401, 'video/mp4'),
+        ])->assertSessionHasErrors(['attachment']);
+
+        // 4. Pengunjung berhasil unggah video MP4
+        $this->actingAs($visitor)->post('/user/complaints', [
+            'category_id' => $category->id,
+            'target_market_name' => 'Pasar Cinde Palembang',
+            'description' => 'Video dokumentasi dari pengunjung.',
+            'attachment' => UploadedFile::fake()->create('video-pengunjung.mp4', 2048, 'video/mp4'),
+        ])->assertRedirect('/user/complaints');
+
+        // 5. Pedagang berhasil unggah video WebM
+        $this->actingAs($merchant)->post('/user/complaints', [
+            'category_id' => $category->id,
+            'target_market_name' => 'Pasar 16 Ilir Palembang',
+            'description' => 'Video dokumentasi dari pedagang.',
+            'attachment' => UploadedFile::fake()->create('video-pedagang.webm', 3072, 'video/webm'),
+        ])->assertRedirect('/user/complaints');
+
+        // 6. Pengaduan tanpa video
+        $this->actingAs($visitor)->post('/user/complaints', [
+            'category_id' => $category->id,
+            'target_market_name' => 'Pasar Km 5 Palembang',
+            'description' => 'Pengaduan tanpa video dokumentasi.',
+        ])->assertRedirect('/user/complaints');
+
+        $visitorComplaint = Complaint::where('description', 'Video dokumentasi dari pengunjung.')->first();
+        $merchantComplaint = Complaint::where('description', 'Video dokumentasi dari pedagang.')->first();
+        $noVideoComplaint = Complaint::where('description', 'Pengaduan tanpa video dokumentasi.')->first();
+
+        $this->assertNotNull($visitorComplaint);
+        $this->assertNotNull($merchantComplaint);
+        $this->assertNotNull($noVideoComplaint);
+
+        Storage::disk('local')->assertExists($visitorComplaint->attachment_path);
+        Storage::disk('local')->assertExists($merchantComplaint->attachment_path);
+
+        $this->assertEquals('video-pengunjung.mp4', $visitorComplaint->video_filename);
+        $this->assertEquals('video/mp4', $visitorComplaint->video_mime_type);
+        $this->assertEquals('video-pedagang.webm', $merchantComplaint->video_filename);
+        $this->assertEquals('video/webm', $merchantComplaint->video_mime_type);
+        $this->assertNotEquals($visitorComplaint->attachment_path, $merchantComplaint->attachment_path);
+
+        // 7. Admin melihat HTML5 video player langsung pada detail pengaduan masing-masing (tidak tertukar)
+        $this->actingAs($admin)->get("/admin/complaints/{$visitorComplaint->id}")
+            ->assertStatus(200)
+            ->assertSee('Video Dokumentasi Pengaduan')
+            ->assertSee('<video controls preload="metadata"', false)
+            ->assertSee("/admin/complaints/{$visitorComplaint->id}/video", false)
+            ->assertSee('video-pengunjung.mp4')
+            ->assertSee('2 MB')
+            ->assertDontSee('video-pedagang.webm');
+
+        $this->actingAs($admin)->get("/admin/complaints/{$merchantComplaint->id}")
+            ->assertStatus(200)
+            ->assertSee('Video Dokumentasi Pengaduan')
+            ->assertSee('<video controls preload="metadata"', false)
+            ->assertSee("/admin/complaints/{$merchantComplaint->id}/video", false)
+            ->assertSee('video-pedagang.webm')
+            ->assertSee('3 MB')
+            ->assertDontSee('video-pengunjung.mp4');
+
+        // 8. Admin melihat pesan kosong jika tidak ada video
+        $this->actingAs($admin)->get("/admin/complaints/{$noVideoComplaint->id}")
+            ->assertStatus(200)
+            ->assertSee('Video Dokumentasi Pengaduan')
+            ->assertSee('Tidak ada video dokumentasi yang dilampirkan.')
+            ->assertDontSee('<video controls', false);
+
+        // 9. Endpoint streaming video hanya untuk Admin (inline playback)
+        $streamRes = $this->actingAs($admin)->get("/admin/complaints/{$visitorComplaint->id}/video");
+        $streamRes->assertStatus(200);
+        $this->assertStringContainsString('video/mp4', (string) $streamRes->headers->get('Content-Type'));
+        $this->assertStringContainsString('inline', (string) $streamRes->headers->get('Content-Disposition'));
+
+        // Non-admin tidak boleh mengakses endpoint streaming admin
+        $this->actingAs($visitor)->get("/admin/complaints/{$visitorComplaint->id}/video")->assertStatus(403);
+        $this->actingAs($merchant)->get("/admin/complaints/{$visitorComplaint->id}/video")->assertStatus(403);
     }
 }

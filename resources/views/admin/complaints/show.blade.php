@@ -32,6 +32,29 @@
                 <p class="text-gray-500 text-sm mb-1">Kronologi</p>
                 <div class="bg-gray-50 rounded-lg p-4 text-gray-800 text-sm">{{ $complaint->description }}</div>
             </div>
+
+            {{-- Video Dokumentasi Pengaduan --}}
+            <div class="border-t border-gray-100 pt-4">
+                <h3 class="text-xs font-semibold tracking-wider text-gray-700 uppercase mb-3">Video Dokumentasi Pengaduan</h3>
+                @if($complaint->hasVideoAttachment() && \Illuminate\Support\Facades\Storage::disk('local')->exists($complaint->attachment_path))
+                    <div class="bg-gray-50 border border-gray-200 rounded-lg p-3 space-y-3">
+                        <video controls preload="metadata" class="w-full max-h-[420px] rounded-lg bg-black">
+                            <source src="{{ route('admin.complaints.video', $complaint) }}" type="{{ $complaint->video_mime_type }}">
+                            Browser Anda tidak mendukung pemutaran video HTML5.
+                        </video>
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-gray-600 px-1">
+                            <p><span class="text-gray-500">Nama File:</span> <span class="font-medium text-gray-900">{{ $complaint->video_filename }}</span></p>
+                            @if($complaint->formatted_video_size)
+                                <p><span class="text-gray-500">Ukuran:</span> <span class="font-medium text-gray-900">{{ $complaint->formatted_video_size }}</span></p>
+                            @endif
+                        </div>
+                    </div>
+                @else
+                    <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 text-sm text-gray-500">
+                        Tidak ada video dokumentasi yang dilampirkan.
+                    </div>
+                @endif
+            </div>
         </div>
 
         {{-- Payment Info --}}

@@ -38,7 +38,7 @@ class ComplaintController extends Controller
             'description' => ['required', 'string'],
             'market_location' => ['nullable', 'string', 'max:255'],
             'incident_at' => ['nullable', 'date'],
-            'attachment' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf,doc,docx', 'max:5120'],
+            'attachment' => ['nullable', 'file', 'mimes:mp4,webm', 'max:102400'],
             'has_payment' => ['nullable', 'boolean'],
             'payment_method' => ['nullable', 'required_if:has_payment,1', 'in:bank_transfer,cash,qris'],
             'bank_name' => ['nullable', 'required_if:payment_method,bank_transfer', 'string', 'max:100'],
@@ -50,11 +50,23 @@ class ComplaintController extends Controller
             'target_market_name.max' => 'Nama atau alamat pasar tujuan maksimal 255 karakter.',
             'category_id.required' => 'Kategori pengaduan wajib dipilih.',
             'description.required' => 'Kronologi pengaduan wajib diisi.',
+            'attachment.file' => 'Video dokumentasi tidak valid.',
+            'attachment.mimes' => 'Video dokumentasi harus berformat MP4 atau WebM.',
+            'attachment.max' => 'Ukuran video dokumentasi maksimal 100 MB.',
         ]);
 
         $attachmentPath = null;
+        $attachmentOriginalName = null;
+        $attachmentSize = null;
+        $attachmentMimeType = null;
+
         if ($request->hasFile('attachment')) {
-            $attachmentPath = $request->file('attachment')->store('complaints/attachments', 'local');
+            $videoFile = $request->file('attachment');
+            $attachmentPath = $videoFile->store('complaints/videos', 'local');
+            $attachmentOriginalName = $videoFile->getClientOriginalName();
+            $attachmentSize = $videoFile->getSize();
+            $ext = strtolower($videoFile->getClientOriginalExtension());
+            $attachmentMimeType = $ext === 'webm' ? 'video/webm' : 'video/mp4';
         }
 
         $complaint = Complaint::create([
@@ -66,6 +78,9 @@ class ComplaintController extends Controller
             'market_location' => $validated['market_location'] ?? null,
             'incident_at' => $validated['incident_at'] ?? null,
             'attachment_path' => $attachmentPath,
+            'attachment_original_name' => $attachmentOriginalName,
+            'attachment_size' => $attachmentSize,
+            'attachment_mime_type' => $attachmentMimeType,
             'status' => 'pending',
         ]);
 

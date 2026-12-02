@@ -70,4 +70,18 @@ class ComplaintController extends Controller
 
         return back()->with('success', "Keputusan pengaduan berhasil disimpan ({$label}).");
     }
+
+    public function streamVideo(Complaint $complaint)
+    {
+        if (!$complaint->hasVideoAttachment() || !Storage::disk('local')->exists($complaint->attachment_path)) {
+            abort(404, 'Video dokumentasi tidak ditemukan.');
+        }
+
+        $fullPath = Storage::disk('local')->path($complaint->attachment_path);
+
+        return response()->file($fullPath, [
+            'Content-Type' => $complaint->video_mime_type,
+            'Content-Disposition' => 'inline; filename="' . addslashes($complaint->video_filename) . '"',
+        ]);
+    }
 }

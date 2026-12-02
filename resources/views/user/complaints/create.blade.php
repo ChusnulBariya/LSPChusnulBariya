@@ -55,13 +55,34 @@
             @error('description')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
         </div>
 
-        {{-- Lampiran --}}
+        {{-- Video Dokumentasi Pengaduan --}}
         <div>
-            <label for="attachment" class="block text-sm font-medium text-gray-700 mb-1">Lampiran Foto/Dokumen</label>
-            <input type="file" id="attachment" name="attachment" accept=".jpg,.jpeg,.png,.pdf,.doc,.docx"
-                class="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-green-50 file:text-green-700 hover:file:bg-green-100">
-            <p class="text-xs text-gray-400 mt-1">Format: JPG, PNG, PDF, DOC. Maks 5MB.</p>
+            <label for="attachment" class="block text-sm font-medium text-gray-700 mb-1">Video Dokumentasi Pengaduan</label>
+            <input type="file" id="attachment" name="attachment" accept=".mp4,.webm,video/mp4,video/webm"
+                class="w-full border border-gray-300 rounded-lg px-4 py-2 text-sm file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-green-50 file:text-green-700 hover:file:bg-green-100 @error('attachment') border-red-500 @enderror">
+            <p class="text-xs text-gray-500 mt-1">Format: MP4 atau WebM. Maksimal ukuran file 100 MB.</p>
+            <p id="video-client-error" class="hidden text-red-600 text-xs mt-1 font-medium"></p>
             @error('attachment')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
+
+            {{-- Preview Video sebelum dikirim --}}
+            <div id="video-preview-container" class="hidden mt-3 p-4 bg-gray-50 border border-gray-200 rounded-lg space-y-3">
+                <video id="video-preview" controls preload="metadata" class="w-full max-h-72 rounded-lg bg-black"></video>
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs text-gray-600">
+                    <div>
+                        <span class="font-medium text-gray-800" id="video-preview-name"></span>
+                        <span class="text-gray-400 mx-1">&middot;</span>
+                        <span id="video-preview-size"></span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" id="change-video-btn" class="px-3 py-1.5 rounded-lg border border-green-600 text-green-700 hover:bg-green-50 font-medium transition">
+                            Ganti Video
+                        </button>
+                        <button type="button" id="remove-video-btn" class="px-3 py-1.5 rounded-lg border border-red-300 text-red-600 hover:bg-red-50 font-medium transition">
+                            Hapus Video
+                        </button>
+                    </div>
+                </div>
+            </div>
         </div>
 
         {{-- Payment Section (shown when category requires payment) --}}
@@ -150,6 +171,96 @@ hasPaymentCheckbox.addEventListener('change', function() {
 // Payment method: show bank name field when bank_transfer
 paymentMethodSelect.addEventListener('change', function() {
     bankNameField.classList.toggle('hidden', this.value !== 'bank_transfer');
+});
+
+// Video documentation validation & live preview
+const videoInput = document.getElementById('attachment');
+const videoError = document.getElementById('video-client-error');
+const videoPreviewContainer = document.getElementById('video-preview-container');
+const videoPreview = document.getElementById('video-preview');
+const videoPreviewName = document.getElementById('video-preview-name');
+const videoPreviewSize = document.getElementById('video-preview-size');
+const changeVideoBtn = document.getElementById('change-video-btn');
+const removeVideoBtn = document.getElementById('remove-video-btn');
+const MAX_VIDEO_BYTES = 100 * 1024 * 1024;
+let currentVideoObjectUrl = null;
+
+function formatVideoBytes(bytes) {
+    if (bytes >= 1048576) {
+        const mb = bytes / 1048576;
+        return (mb % 1 < 0.05 ? mb.toFixed(0) : mb.toFixed(1)) + ' MB';
+    }
+    if (bytes >= 1024) {
+        return Math.round(bytes / 1024) + ' KB';
+    }
+    return bytes + ' B';
+}
+
+function resetVideoPreview() {
+    if (currentVideoObjectUrl) {
+        URL.revokeObjectURL(currentVideoObjectUrl);
+        currentVideoObjectUrl = null;
+    }
+    videoPreview.removeAttribute('src');
+    videoPreview.load();
+    videoPreviewContainer.classList.add('hidden');
+    videoPreviewName.textContent = '';
+    videoPreviewSize.textContent = '';
+}
+
+function showVideoError(message) {
+    videoError.textContent = message;
+    videoError.classList.remove('hidden');
+}
+
+function clearVideoError() {
+    videoError.textContent = '';
+    videoError.classList.add('hidden');
+}
+
+videoInput.addEventListener('change', function() {
+    clearVideoError();
+    const file = this.files[0];
+
+    if (!file) {
+        resetVideoPreview();
+        return;
+    }
+
+    const ext = file.name.split('.').pop().toLowerCase();
+    const allowedExts = ['mp4', 'webm'];
+    const allowedMimes = ['video/mp4', 'video/webm'];
+
+    if (!allowedExts.includes(ext) && !allowedMimes.includes(file.type)) {
+        this.value = '';
+        resetVideoPreview();
+        showVideoError('Format file tidak didukung. Hanya video MP4 atau WebM yang diperbolehkan.');
+        return;
+    }
+
+    if (file.size > MAX_VIDEO_BYTES) {
+        this.value = '';
+        resetVideoPreview();
+        showVideoError('Ukuran video melebihi batas maksimal 100 MB.');
+        return;
+    }
+
+    resetVideoPreview();
+    currentVideoObjectUrl = URL.createObjectURL(file);
+    videoPreview.src = currentVideoObjectUrl;
+    videoPreviewName.textContent = file.name;
+    videoPreviewSize.textContent = formatVideoBytes(file.size);
+    videoPreviewContainer.classList.remove('hidden');
+});
+
+changeVideoBtn.addEventListener('click', function() {
+    videoInput.click();
+});
+
+removeVideoBtn.addEventListener('click', function() {
+    videoInput.value = '';
+    clearVideoError();
+    resetVideoPreview();
 });
 </script>
 @endpush

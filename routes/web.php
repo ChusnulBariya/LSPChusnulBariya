@@ -99,6 +99,7 @@ Route::middleware(['auth', 'role:admin', 'prevent.back'])->prefix('admin')->name
     // Complaints
     Route::get('/complaints', [AdminComplaintController::class, 'index'])->name('complaints.index');
     Route::get('/complaints/{complaint}', [AdminComplaintController::class, 'show'])->name('complaints.show');
+    Route::get('/complaints/{complaint}/video', [AdminComplaintController::class, 'streamVideo'])->name('complaints.video');
     Route::patch('/complaints/{complaint}/status', [AdminComplaintController::class, 'updateStatus'])->name('complaints.update-status');
 
     // Bill Management (Daftar Tagihan)
