@@ -2,6 +2,26 @@
 
 SIP-PASAR adalah aplikasi web berbasis Laravel untuk menghubungkan pedagang dan pengunjung pasar dengan administrator pengelola pasar dalam hal pengaduan kondisi pasar, verifikasi bukti pembayaran retribusi, serta penyampaian pengumuman resmi.
 
+## Kegunaan Aplikasi
+
+Aplikasi **SIP-PASAR** dirancang untuk mendukung tata kelola pelayanan publik di lingkungan pasar rakyat secara terstruktur, transparan, dan terdokumentasi. Melalui sistem berbasis web ini, proses pelaporan permasalahan pasar, pengelolaan tagihan layanan kebersihan, serta penyampaian informasi resmi dapat dilakukan secara terpusat oleh pengelola pasar dan diakses dengan mudah oleh pedagang maupun pengunjung.
+
+Secara khusus, kegunaan utama aplikasi SIP-PASAR meliputi:
+
+1. **Mempermudah penyampaian pengaduan secara daring (online)** bagi pedagang dan pengunjung pasar, lengkap dengan informasi pasar tujuan, detail lokasi/kios, kronologi kejadian, serta lampiran video dokumentasi.
+2. **Mempermudah pengguna dalam memantau status pengaduan** yang telah dikirimkan (`Menunggu Keputusan`, `Diterima`, atau `Ditolak`) beserta catatan keputusan dari administrator.
+3. **Mempermudah administrator dalam mengelola dan memutuskan pengaduan** yang masuk melalui fitur pencarian, filter status dan kategori, pemutaran video dokumentasi secara langsung, serta pencatatan keputusan.
+4. **Membantu pengelolaan tagihan layanan kebersihan pasar dan pembayaran pedagang**, mulai dari penerbitan tagihan, unggah bukti transfer oleh pedagang, hingga verifikasi pembayaran oleh administrator.
+5. **Membantu administrator melakukan verifikasi akun pengguna** yang baru mendaftar (Pedagang dan Pengunjung) sebelum akun dapat digunakan secara penuh.
+6. **Mempermudah penyampaian pengumuman dan informasi resmi pasar** dari administrator kepada seluruh pedagang dan pengunjung melalui dasbor masing-masing pengguna.
+7. **Menyimpan dokumentasi pengaduan, bukti pembayaran, serta riwayat aktivitas administrator** secara terstruktur untuk keperluan pelacakan dan audit pengelolaan sistem.
+
+### Kegunaan Berdasarkan Hak Akses Pengguna
+
+- **Admin:** Memiliki akses penuh untuk mengelola seluruh fitur aplikasi, termasuk verifikasi akun pengguna, pengelolaan dan keputusan pengaduan, penerbitan daftar tagihan, verifikasi dan pengaturan pembayaran, pengelolaan kategori pengaduan, jenis kendala, pengumuman, serta pemantauan log aktivitas administrator.
+- **Pedagang:** Dapat melakukan login, mengajukan dan memantau status pengaduan, melihat daftar tagihan layanan kebersihan, melakukan konfirmasi pembayaran dengan mengunggah bukti transfer, melihat riwayat pembayaran, serta mengelola profil dan informasi kios/lapak.
+- **Pengunjung Pasar:** Dapat melakukan login, mengajukan pengaduan terkait permasalahan yang terjadi di lingkungan pasar, memantau status pengaduan yang dikirimkan, melihat pengumuman pasar, serta mengelola profil pribadi.
+
 ## Teknologi yang Digunakan
 
 - **Backend**: PHP 8.2+ & Laravel 12.x (Arsitektur MVC)
@@ -86,66 +106,6 @@ Admin memiliki hak akses untuk mengelola dan mengawasi seluruh aktivitas pada si
 | Pengunjung | `pengunjung@sip-pasar.test` | `password` | Verified |
 | Pengguna Pending | `pending@sip-pasar.test` | `password` | Pending |
 
-### STRUKTUR DIREKTORI UTAMA
-
-Berikut merupakan struktur direktori utama pada project SIP-PASAR beserta fungsi dari masing-masing folder dan file penting:
-
-- `app/Http/Controllers/` — Menangani logika aplikasi dan proses pengolahan data berdasarkan hak akses pengguna.
-  - `Admin/` — Controller untuk pengelolaan sistem oleh administrator:
-    - `ActivityLogController.php` — Mengelola dan menampilkan log aktivitas.
-    - `AnnouncementController.php` — Mengelola pengumuman.
-    - `BillController.php` — Mengelola pembuatan dan pengelolaan tagihan pembayaran.
-    - `ComplaintCategoryController.php` — Mengelola kategori pengaduan.
-    - `ComplaintController.php` — Mengelola dan memverifikasi pengaduan.
-    - `ComplaintTypeController.php` — Mengelola jenis kendala pengaduan.
-    - `DashboardController.php` — Menangani dashboard administrator.
-    - `PaymentSettingController.php` — Mengelola pengaturan pembayaran.
-    - `PaymentVerificationController.php` — Menangani verifikasi pembayaran.
-    - `UserVerificationController.php` — Menangani verifikasi akun pengguna.
-  - `Auth/` — Menangani proses autentikasi dan registrasi:
-    - `ForgotPasswordController.php` — Menangani permintaan pemulihan kata sandi.
-    - `LoginController.php` — Menangani proses login.
-    - `RegisterController.php` — Menangani proses registrasi akun.
-    - `ResetPasswordController.php` — Menangani proses pengaturan ulang kata sandi.
-  - `User/` — Controller untuk fitur Pedagang dan Pengunjung:
-    - `ComplaintController.php` — Menangani pembuatan dan pengelolaan pengaduan pengguna.
-    - `DashboardController.php` — Menangani tampilan dashboard pengguna.
-    - `PaymentController.php` — Menangani fitur pembayaran Pedagang.
-    - `ProfileController.php` — Menangani pengelolaan profil pengguna.
-  - `Controller.php` — Base controller yang digunakan oleh controller lainnya.
-
-- `app/Http/Middleware/` — Menangani pembatasan akses dan keamanan aplikasi:
-  - `PreventBackHistory.php` — Menangani pencegahan akses kembali ke halaman tertentu melalui riwayat browser.
-  - `RoleMiddleware.php` — Membatasi akses berdasarkan peran pengguna.
-  - `VerifiedAccount.php` — Memeriksa status verifikasi akun sebelum pengguna mengakses fitur tertentu.
-
-- `app/Models/` — Berisi Eloquent Models untuk merepresentasikan data dan mengelola interaksi dengan database:
-  - `ActivityLog.php` — Model log aktivitas.
-  - `Announcement.php` — Model pengumuman.
-  - `Complaint.php` — Model pengaduan.
-  - `ComplaintCategory.php` — Model kategori pengaduan.
-  - `ComplaintType.php` — Model jenis kendala.
-  - `Market.php` — Model data pasar.
-  - `Payment.php` — Model pembayaran dan tagihan.
-  - `PaymentSetting.php` — Model pengaturan pembayaran.
-  - `User.php` — Model data pengguna dan administrator.
-
-- `database/factories/` — Berisi factory untuk pembuatan data pengujian:
-  - `UserFactory.php` — Membuat data pengguna untuk kebutuhan pengujian dan seeding.
-
-- `database/migrations/` — Berisi file migration untuk membuat, mengubah, dan mengelola struktur tabel database MySQL, termasuk tabel pengguna, kategori pengaduan, jenis kendala, pengaduan, pembayaran, pengumuman, log aktivitas, pasar, dan pengaturan pembayaran.
-
-- `database/seeders/` — Berisi proses pengisian data awal database:
-  - `DatabaseSeeder.php` — Menjalankan proses seeding data awal aplikasi.
-
-
-## Menjalankan Pengujian
-
-```bash
-php artisan test
-```
-
----
 
 # Fitur
 
