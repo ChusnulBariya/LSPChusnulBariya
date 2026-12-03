@@ -2,25 +2,6 @@
 
 SIP-PASAR adalah aplikasi web berbasis Laravel untuk menghubungkan pedagang dan pengunjung pasar dengan administrator pengelola pasar dalam hal pengaduan kondisi pasar, verifikasi bukti pembayaran retribusi, serta penyampaian pengumuman resmi.
 
-## Kegunaan Aplikasi
-
-Aplikasi **SIP-PASAR** dirancang untuk mendukung tata kelola pelayanan publik di lingkungan pasar rakyat secara terstruktur, transparan, dan terdokumentasi. Melalui sistem berbasis web ini, proses pelaporan permasalahan pasar, pengelolaan tagihan layanan kebersihan, serta penyampaian informasi resmi dapat dilakukan secara terpusat oleh pengelola pasar dan diakses dengan mudah oleh pedagang maupun pengunjung.
-
-Secara khusus, kegunaan utama aplikasi SIP-PASAR meliputi:
-
-1. **Mempermudah penyampaian pengaduan secara daring (online)** bagi pedagang dan pengunjung pasar, lengkap dengan informasi pasar tujuan, detail lokasi/kios, kronologi kejadian, serta lampiran video dokumentasi.
-2. **Mempermudah pengguna dalam memantau status pengaduan** yang telah dikirimkan (`Menunggu Keputusan`, `Diterima`, atau `Ditolak`) beserta catatan keputusan dari administrator.
-3. **Mempermudah administrator dalam mengelola dan memutuskan pengaduan** yang masuk melalui fitur pencarian, filter status dan kategori, pemutaran video dokumentasi secara langsung, serta pencatatan keputusan.
-4. **Membantu pengelolaan tagihan layanan kebersihan pasar dan pembayaran pedagang**, mulai dari penerbitan tagihan, unggah bukti transfer oleh pedagang, hingga verifikasi pembayaran oleh administrator.
-5. **Membantu administrator melakukan verifikasi akun pengguna** yang baru mendaftar (Pedagang dan Pengunjung) sebelum akun dapat digunakan secara penuh.
-6. **Mempermudah penyampaian pengumuman dan informasi resmi pasar** dari administrator kepada seluruh pedagang dan pengunjung melalui dasbor masing-masing pengguna.
-7. **Menyimpan dokumentasi pengaduan, bukti pembayaran, serta riwayat aktivitas administrator** secara terstruktur untuk keperluan pelacakan dan audit pengelolaan sistem.
-
-### Kegunaan Berdasarkan Hak Akses Pengguna
-
-- **Admin:** Memiliki akses penuh untuk mengelola seluruh fitur aplikasi, termasuk verifikasi akun pengguna, pengelolaan dan keputusan pengaduan, penerbitan daftar tagihan, verifikasi dan pengaturan pembayaran, pengelolaan kategori pengaduan, jenis kendala, pengumuman, serta pemantauan log aktivitas administrator.
-- **Pedagang:** Dapat melakukan login, mengajukan dan memantau status pengaduan, melihat daftar tagihan layanan kebersihan, melakukan konfirmasi pembayaran dengan mengunggah bukti transfer, melihat riwayat pembayaran, serta mengelola profil dan informasi kios/lapak.
-- **Pengunjung Pasar:** Dapat melakukan login, mengajukan pengaduan terkait permasalahan yang terjadi di lingkungan pasar, memantau status pengaduan yang dikirimkan, melihat pengumuman pasar, serta mengelola profil pribadi.
 
 ## Teknologi yang Digunakan
 
@@ -451,3 +432,23 @@ Akses aplikasi melalui browser di `http://127.0.0.1:8000`.
 ```bash
 npm run build
 ```
+
+## Kegunaan Aplikasi
+
+Aplikasi **SIP-PASAR** dirancang untuk mendukung tata kelola pelayanan publik di lingkungan pasar rakyat secara terstruktur, transparan, dan terdokumentasi. Melalui sistem berbasis web ini, proses pelaporan permasalahan pasar, pengelolaan tagihan layanan kebersihan, serta penyampaian informasi resmi dapat dilakukan secara terpusat oleh pengelola pasar dan diakses dengan mudah oleh pedagang maupun pengunjung.
+
+Secara khusus, kegunaan utama aplikasi SIP-PASAR meliputi:
+
+1. **Mempermudah penyampaian pengaduan secara daring (online)** bagi pedagang dan pengunjung pasar, lengkap dengan informasi pasar tujuan, detail lokasi/kios, kronologi kejadian, serta lampiran video dokumentasi.
+2. **Mempermudah pengguna dalam memantau status pengaduan** yang telah dikirimkan (`Menunggu Keputusan`, `Diterima`, atau `Ditolak`) beserta catatan keputusan dari administrator.
+3. **Mempermudah administrator dalam mengelola dan memutuskan pengaduan** yang masuk melalui fitur pencarian, filter status dan kategori, pemutaran video dokumentasi secara langsung, serta pencatatan keputusan.
+4. **Membantu pengelolaan tagihan layanan kebersihan pasar dan pembayaran pedagang**, mulai dari penerbitan tagihan, unggah bukti transfer oleh pedagang, hingga verifikasi pembayaran oleh administrator.
+5. **Membantu administrator melakukan verifikasi akun pengguna** yang baru mendaftar (Pedagang dan Pengunjung) sebelum akun dapat digunakan secara penuh.
+6. **Mempermudah penyampaian pengumuman dan informasi resmi pasar** dari administrator kepada seluruh pedagang dan pengunjung melalui dasbor masing-masing pengguna.
+7. **Menyimpan dokumentasi pengaduan, bukti pembayaran, serta riwayat aktivitas administrator** secara terstruktur untuk keperluan pelacakan dan audit pengelolaan sistem.
+
+### Kegunaan Berdasarkan Hak Akses Pengguna
+
+- **Admin:** Memiliki akses penuh untuk mengelola seluruh fitur aplikasi, termasuk verifikasi akun pengguna, pengelolaan dan keputusan pengaduan, penerbitan daftar tagihan, verifikasi dan pengaturan pembayaran, pengelolaan kategori pengaduan, jenis kendala, pengumuman, serta pemantauan log aktivitas administrator.
+- **Pedagang:** Dapat melakukan login, mengajukan dan memantau status pengaduan, melihat daftar tagihan layanan kebersihan, melakukan konfirmasi pembayaran dengan mengunggah bukti transfer, melihat riwayat pembayaran, serta mengelola profil dan informasi kios/lapak.
+- **Pengunjung Pasar:** Dapat melakukan login, mengajukan pengaduan terkait permasalahan yang terjadi di lingkungan pasar, memantau status pengaduan yang dikirimkan, melihat pengumuman pasar, serta mengelola profil pribadi.
