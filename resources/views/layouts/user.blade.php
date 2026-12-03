@@ -40,6 +40,10 @@
                         Pembayaran
                     </a>
                     @endif
+                    <a href="{{ route('user.announcements.index') }}"
+                       class="px-3.5 py-1.5 rounded-lg text-sm font-medium transition {{ request()->routeIs('user.announcements.*') ? 'bg-[#065F38] text-white shadow-xs' : 'text-white/85 hover:text-white hover:bg-white/10' }}">
+                        Pengumuman
+                    </a>
                     <a href="{{ route('user.profile') }}"
                        class="px-3.5 py-1.5 rounded-lg text-sm font-medium transition {{ request()->routeIs('user.profile') ? 'bg-[#065F38] text-white shadow-xs' : 'text-white/85 hover:text-white hover:bg-white/10' }}">
                         Profil
@@ -61,7 +65,7 @@
             </div>
 
             {{-- Mobile nav links --}}
-            <div class="md:hidden pb-3 pt-1 border-t border-white/15 flex gap-2">
+            <div class="md:hidden pb-3 pt-1 border-t border-white/15 flex flex-wrap gap-2">
                 <a href="{{ route('user.dashboard') }}"
                    class="px-2.5 py-1 rounded text-xs font-medium {{ request()->routeIs('user.dashboard') ? 'bg-[#065F38] text-white' : 'text-white/85' }}">
                     Dasbor
@@ -78,6 +82,10 @@
                     Pembayaran
                 </a>
                 @endif
+                <a href="{{ route('user.announcements.index') }}"
+                   class="px-2.5 py-1 rounded text-xs font-medium {{ request()->routeIs('user.announcements.*') ? 'bg-[#065F38] text-white' : 'text-white/85' }}">
+                    Pengumuman
+                </a>
                 <a href="{{ route('user.profile') }}"
                    class="px-2.5 py-1 rounded text-xs font-medium {{ request()->routeIs('user.profile') ? 'bg-[#065F38] text-white' : 'text-white/85' }}">
                     Profil

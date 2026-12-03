@@ -31,15 +31,4 @@ class DashboardController extends Controller
 
         return view('user.dashboard', compact('user', 'stats', 'recentComplaints', 'announcements'));
     }
-
-    public function showAnnouncement(Announcement $announcement)
-    {
-        if ($announcement->status !== 'published' || !$announcement->published_at || $announcement->published_at->isFuture()) {
-            abort(404);
-        }
-
-        $announcement->load('creator');
-
-        return view('user.announcements.show', compact('announcement'));
-    }
 }

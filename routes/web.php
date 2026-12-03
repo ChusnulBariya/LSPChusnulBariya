@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Auth\ForgotPasswordController;
 use App\Http\Controllers\Auth\ResetPasswordController;
+use App\Http\Controllers\User\AnnouncementController as UserAnnouncementController;
 use App\Http\Controllers\User\DashboardController as UserDashboardController;
 use App\Http\Controllers\User\ComplaintController as UserComplaintController;
 use App\Http\Controllers\User\ProfileController;
@@ -58,7 +59,8 @@ Route::post('/logout', [LoginController::class, 'logout'])->name('logout')->midd
 */
 Route::middleware(['auth', 'role:user', 'prevent.back'])->prefix('user')->name('user.')->group(function () {
     Route::get('/dashboard', [UserDashboardController::class, 'index'])->name('dashboard');
-    Route::get('/announcements/{announcement}', [UserDashboardController::class, 'showAnnouncement'])->name('announcements.show');
+    Route::get('/announcements', [UserAnnouncementController::class, 'index'])->name('announcements.index');
+    Route::get('/announcements/{announcement}', [UserAnnouncementController::class, 'show'])->name('announcements.show');
 
     // Profile
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile');

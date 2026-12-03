@@ -1383,4 +1383,101 @@ class SipPasarTest extends TestCase
         $this->assertDatabaseMissing('announcements', ['id' => $toDelete->id]);
         Storage::disk('public')->assertMissing($deleteVideoPath);
     }
+
+    public function test_merchant_and_visitor_announcements_page_video_and_pagination(): void
+    {
+        Storage::fake('public');
+
+        $admin = User::where('email', 'admin@sip-pasar.test')->first();
+        $merchant = User::where('email', 'pedagang@sip-pasar.test')->first();
+        $visitor = User::where('email', 'pengunjung@sip-pasar.test')->first();
+
+        // Buat 5 pengumuman teks + 1 pengumuman video (total 6 baru -> pasti > 5)
+        for ($i = 1; $i <= 5; $i++) {
+            $num = str_pad((string) $i, 2, '0', STR_PAD_LEFT);
+            Announcement::create([
+                'title' => "Pengumuman Pasar {$num}",
+                'slug' => "pengumuman-pasar-{$num}",
+                'content' => "Konten pengumuman pasar {$num}.",
+                'status' => 'published',
+                'published_at' => now()->subDays(10 - $i),
+                'created_by' => $admin->id,
+            ]);
+        }
+
+        $this->actingAs($admin)->post('/admin/announcements', [
+            'title' => 'Pengumuman Video Terbaru',
+            'content' => 'Video pengumuman terbaru untuk pedagang dan pengunjung.',
+            'video' => UploadedFile::fake()->create('info-pasar.mp4', 1024, 'video/mp4'),
+        ])->assertRedirect('/admin/announcements');
+
+        $videoAnnouncement = Announcement::where('title', 'Pengumuman Video Terbaru')->first();
+        $this->assertNotNull($videoAnnouncement);
+
+        // 1. Pedagang melihat menu Pengumuman, maksimal 5 pengumuman, video player, & pagination
+        $merchantPage1 = $this->actingAs($merchant)->get('/user/announcements');
+        $merchantPage1->assertStatus(200);
+        $merchantPage1->assertSee('Dasbor');
+        $merchantPage1->assertSee('Pengaduan');
+        $merchantPage1->assertSee('Pembayaran');
+        $merchantPage1->assertSee('Pengumuman');
+        $merchantPage1->assertSee('Profil');
+        $merchantPage1->assertSee('Pengumuman Video Terbaru');
+        $merchantPage1->assertSee('<video controls preload="metadata"', false);
+        $merchantPage1->assertSee($videoAnnouncement->video_url, false);
+        $merchantPage1->assertSee('Lihat Detail');
+        $merchantPage1->assertSee('Sebelumnya');
+        $merchantPage1->assertSee('Selanjutnya');
+        $merchantPage1->assertDontSee('Pengumuman Pasar 01');
+
+        $merchantPage2 = $this->actingAs($merchant)->get('/user/announcements?page=2');
+        $merchantPage2->assertStatus(200);
+        $merchantPage2->assertSee('Pengumuman Pasar 01');
+
+        // 2. Pengunjung melihat halaman Pengumuman yang sama (tanpa menu Pembayaran)
+        $visitorPage1 = $this->actingAs($visitor)->get('/user/announcements');
+        $visitorPage1->assertStatus(200);
+        $visitorPage1->assertSee('Pengumuman');
+        $visitorPage1->assertDontSee('Pembayaran');
+        $visitorPage1->assertSee('Pengumuman Video Terbaru');
+        $visitorPage1->assertSee('<video controls preload="metadata"', false);
+        $visitorPage1->assertSee('Lihat Detail');
+        $visitorPage1->assertDontSee('Pengumuman Pasar 01');
+
+        $visitorPage2 = $this->actingAs($visitor)->get('/user/announcements?page=2');
+        $visitorPage2->assertStatus(200);
+        $visitorPage2->assertSee('Pengumuman Pasar 01');
+
+        // 3. Halaman detail pengumuman dapat diakses Pedagang & Pengunjung
+        $this->actingAs($merchant)->get("/user/announcements/{$videoAnnouncement->id}")
+            ->assertStatus(200)
+            ->assertSee('Kembali ke Daftar Pengumuman')
+            ->assertSee('<video controls preload="metadata"', false);
+
+        $this->actingAs($visitor)->get("/user/announcements/{$videoAnnouncement->id}")
+            ->assertStatus(200)
+            ->assertSee('Kembali ke Daftar Pengumuman')
+            ->assertSee('<video controls preload="metadata"', false);
+
+        // 4. Non-admin tidak boleh mengakses manajemen pengumuman Admin
+        $this->actingAs($merchant)->get('/admin/announcements')->assertStatus(403);
+        $this->actingAs($visitor)->get('/admin/announcements')->assertStatus(403);
+
+        // 5. Admin mengedit & menghapus pengumuman -> sinkron ke halaman user
+        $this->actingAs($admin)->put("/admin/announcements/{$videoAnnouncement->id}", [
+            'title' => 'Pengumuman Video Diedit',
+            'content' => 'Konten diperbarui oleh admin.',
+        ])->assertRedirect('/admin/announcements');
+
+        $this->actingAs($visitor)->get('/user/announcements')
+            ->assertStatus(200)
+            ->assertSee('Pengumuman Video Diedit');
+
+        $this->actingAs($admin)->delete("/admin/announcements/{$videoAnnouncement->id}")
+            ->assertRedirect('/admin/announcements');
+
+        $this->actingAs($merchant)->get('/user/announcements')
+            ->assertStatus(200)
+            ->assertDontSee('Pengumuman Video Diedit');
+    }
 }
