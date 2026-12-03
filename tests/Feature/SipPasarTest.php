@@ -1480,4 +1480,64 @@ class SipPasarTest extends TestCase
             ->assertStatus(200)
             ->assertDontSee('Pengumuman Video Diedit');
     }
+
+    public function test_redesigned_merchant_and_visitor_dashboards_consistency_and_role_isolation(): void
+    {
+        $merchant = User::where('email', 'pedagang@sip-pasar.test')->first();
+        $visitor = User::where('email', 'pengunjung@sip-pasar.test')->first();
+        $category = ComplaintCategory::first();
+
+        Complaint::create([
+            'user_id' => $merchant->id,
+            'category_id' => $category->id,
+            'target_market_name' => 'Pasar 16 Ilir Palembang',
+            'description' => 'Pengaduan khusus pedagang.',
+            'status' => 'accepted',
+        ]);
+
+        Complaint::create([
+            'user_id' => $visitor->id,
+            'category_id' => $category->id,
+            'target_market_name' => 'Pasar Cinde Palembang',
+            'description' => 'Pengaduan khusus pengunjung.',
+            'status' => 'pending',
+        ]);
+
+        // 1. Dashboard Pedagang
+        $merchantDash = $this->actingAs($merchant)->get('/user/dashboard');
+        $merchantDash->assertStatus(200);
+        $merchantDash->assertSee('Selamat Datang, ' . $merchant->name . '!');
+        $merchantDash->assertSee('Pedagang');
+        $merchantDash->assertSee('Buat Pengaduan');
+        $merchantDash->assertSee('Total Pengaduan');
+        $merchantDash->assertSee('Pengaduan Menunggu');
+        $merchantDash->assertSee('Pengaduan Diterima');
+        $merchantDash->assertSee('Pengaduan Saya');
+        $merchantDash->assertSee('Tagihan Pembayaran');
+        $merchantDash->assertSee('Lihat Pembayaran');
+        $merchantDash->assertSee('Pengumuman Terbaru');
+        $merchantDash->assertSee('Pasar 16 Ilir Palembang');
+        $merchantDash->assertDontSee('Pasar Cinde Palembang');
+        $merchantDash->assertDontSee('md:grid-cols-3');
+
+        // 2. Dashboard Pengunjung (konsisten tanpa Tagihan Pembayaran & tanpa menu Pembayaran)
+        $visitorDash = $this->actingAs($visitor)->get('/user/dashboard');
+        $visitorDash->assertStatus(200);
+        $visitorDash->assertSee('Selamat Datang, ' . $visitor->name . '!');
+        $visitorDash->assertSee('Pengunjung Pasar');
+        $visitorDash->assertSee('Buat Pengaduan');
+        $visitorDash->assertSee('Total Pengaduan');
+        $visitorDash->assertSee('Pengaduan Menunggu');
+        $visitorDash->assertSee('Pengaduan Diterima');
+        $visitorDash->assertSee('Pengaduan Saya');
+        $visitorDash->assertSee('Pengumuman Terbaru');
+        $visitorDash->assertSee('Pasar Cinde Palembang');
+        $visitorDash->assertDontSee('Pasar 16 Ilir Palembang');
+        $visitorDash->assertDontSee('Tagihan Pembayaran');
+        $visitorDash->assertDontSee('Lihat Pembayaran');
+        $visitorDash->assertDontSee('md:grid-cols-3');
+
+        // 3. Pengunjung tetap diblokir dari /user/payments (backend role enforcement)
+        $this->actingAs($visitor)->get('/user/payments')->assertStatus(403);
+    }
 }

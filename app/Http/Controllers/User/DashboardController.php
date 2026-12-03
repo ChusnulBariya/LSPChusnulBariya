@@ -20,15 +20,26 @@ class DashboardController extends Controller
 
         $recentComplaints = $user->complaints()
             ->with('category')
-            ->orderBy('id', 'asc')
-            ->take(5)
+            ->latest('id')
+            ->take(4)
             ->get();
+
+        $latestBills = collect();
+        if ($user->isMerchant()) {
+            $latestBills = $user->payments()
+                ->whereNotNull('bill_number')
+                ->latest('due_date')
+                ->latest('id')
+                ->take(3)
+                ->get();
+        }
 
         $announcements = Announcement::published()
             ->latest('published_at')
-            ->take(5)
+            ->latest('id')
+            ->take(3)
             ->get();
 
-        return view('user.dashboard', compact('user', 'stats', 'recentComplaints', 'announcements'));
+        return view('user.dashboard', compact('user', 'stats', 'recentComplaints', 'latestBills', 'announcements'));
     }
 }

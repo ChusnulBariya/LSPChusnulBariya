@@ -41,7 +41,7 @@
 
                     @if($announcement->video_path && \Illuminate\Support\Facades\Storage::disk('public')->exists($announcement->video_path))
                         <div class="pt-1">
-                            <video controls preload="metadata" class="w-full max-h-[380px] rounded-lg bg-black">
+                            <video controls preload="metadata" class="w-full max-w-3xl max-h-80 rounded-lg bg-black object-contain">
                                 <source src="{{ $announcement->video_url }}" type="{{ $announcement->video_mime_type }}">
                                 Browser Anda tidak mendukung pemutaran video HTML5.
                             </video>
