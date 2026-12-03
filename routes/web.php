@@ -58,6 +58,7 @@ Route::post('/logout', [LoginController::class, 'logout'])->name('logout')->midd
 */
 Route::middleware(['auth', 'role:user', 'prevent.back'])->prefix('user')->name('user.')->group(function () {
     Route::get('/dashboard', [UserDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/announcements/{announcement}', [UserDashboardController::class, 'showAnnouncement'])->name('announcements.show');
 
     // Profile
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile');

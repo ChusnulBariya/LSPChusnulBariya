@@ -12,7 +12,7 @@
 
     {{-- Card Form Pengumuman --}}
     <div class="bg-white border border-[#E5E7EB] rounded-[10px] shadow-[0_1px_2px_rgba(0,0,0,0.02)] p-6 sm:p-8">
-        <form method="POST" action="{{ route('admin.announcements.update', $announcement) }}" class="space-y-5">
+        <form method="POST" action="{{ route('admin.announcements.update', $announcement) }}" enctype="multipart/form-data" class="space-y-5">
             @csrf
             @method('PUT')
 
@@ -41,6 +41,8 @@
                     <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
                 @enderror
             </div>
+
+            @include('admin.announcements._video-field', ['announcement' => $announcement])
 
             {{-- Tombol Aksi --}}
             <div class="pt-2 flex flex-col-reverse sm:flex-row sm:justify-end gap-3">

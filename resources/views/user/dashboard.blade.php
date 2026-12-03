@@ -110,13 +110,28 @@
                     <div class="divide-y divide-[#E5E7EB]">
                         @foreach($announcements as $announcement)
                             <div class="py-3.5 first:pt-1 last:pb-1">
-                                <h3 class="text-sm font-semibold text-[#1F2937]">{{ $announcement->title }}</h3>
+                                <a href="{{ route('user.announcements.show', $announcement) }}" class="text-sm font-semibold text-[#1F2937] hover:text-[#087443] transition block">
+                                    {{ $announcement->title }}
+                                </a>
                                 <p class="text-xs text-[#64748B] mt-1 line-clamp-2 leading-relaxed">
                                     {{ Str::limit(strip_tags($announcement->content), 120) }}
                                 </p>
-                                <p class="text-[11px] text-[#94A3B8] mt-1.5 font-medium">
-                                    {{ $announcement->published_at ? $announcement->published_at->format('d M Y, H:i') : '' }}
-                                </p>
+                                @if($announcement->video_path)
+                                    <div class="mt-2.5">
+                                        <video controls preload="metadata" class="w-full max-h-56 rounded-lg bg-black">
+                                            <source src="{{ $announcement->video_url }}" type="{{ $announcement->video_mime_type }}">
+                                            Browser Anda tidak mendukung pemutaran video HTML5.
+                                        </video>
+                                    </div>
+                                @endif
+                                <div class="mt-1.5 flex items-center justify-between gap-2">
+                                    <p class="text-[11px] text-[#94A3B8] font-medium">
+                                        {{ $announcement->published_at ? $announcement->published_at->format('d M Y, H:i') : '' }}
+                                    </p>
+                                    <a href="{{ route('user.announcements.show', $announcement) }}" class="text-xs font-medium text-[#087443] hover:text-[#065F38]">
+                                        Lihat Rincian &rarr;
+                                    </a>
+                                </div>
                             </div>
                         @endforeach
                     </div>

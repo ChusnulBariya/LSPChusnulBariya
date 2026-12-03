@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Announcement;
 use App\Models\ActivityLog;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class AnnouncementController extends Controller
@@ -27,6 +28,13 @@ class AnnouncementController extends Controller
             'title' => ['required', 'string', 'max:255'],
             'slug' => ['nullable', 'string', 'max:255', 'unique:announcements,slug'],
             'content' => ['required', 'string'],
+            'video' => ['nullable', 'file', 'mimes:mp4,mov,webm', 'max:102400'],
+        ], [
+            'title.required' => 'Judul pengumuman wajib diisi.',
+            'content.required' => 'Isi pengumuman wajib diisi.',
+            'video.file' => 'File video pengumuman tidak valid.',
+            'video.mimes' => 'Format video harus berupa MP4, MOV, atau WebM.',
+            'video.max' => 'Ukuran video pengumuman maksimal 100 MB.',
         ]);
 
         $baseSlug = Str::slug($validated['title']);
@@ -38,6 +46,11 @@ class AnnouncementController extends Controller
         $validated['created_by'] = auth()->id();
         $validated['status'] = 'published';
         $validated['published_at'] = now();
+
+        if ($request->hasFile('video')) {
+            $validated['video_path'] = $request->file('video')->store('videos/announcements', 'public');
+        }
+        unset($validated['video']);
 
         $announcement = Announcement::create($validated);
 
@@ -58,6 +71,14 @@ class AnnouncementController extends Controller
             'slug' => ['nullable', 'string', 'max:255', 'unique:announcements,slug,' . $announcement->id],
             'content' => ['required', 'string'],
             'status' => ['nullable', 'in:draft,published'],
+            'video' => ['nullable', 'file', 'mimes:mp4,mov,webm', 'max:102400'],
+            'remove_video' => ['nullable', 'boolean'],
+        ], [
+            'title.required' => 'Judul pengumuman wajib diisi.',
+            'content.required' => 'Isi pengumuman wajib diisi.',
+            'video.file' => 'File video pengumuman tidak valid.',
+            'video.mimes' => 'Format video harus berupa MP4, MOV, atau WebM.',
+            'video.max' => 'Ukuran video pengumuman maksimal 100 MB.',
         ]);
 
         $baseSlug = Str::slug($validated['title']);
@@ -74,6 +95,20 @@ class AnnouncementController extends Controller
             $validated['published_at'] = null;
         }
 
+        if ($request->hasFile('video')) {
+            if ($announcement->video_path && Storage::disk('public')->exists($announcement->video_path)) {
+                Storage::disk('public')->delete($announcement->video_path);
+            }
+            $validated['video_path'] = $request->file('video')->store('videos/announcements', 'public');
+        } elseif ($request->boolean('remove_video')) {
+            if ($announcement->video_path && Storage::disk('public')->exists($announcement->video_path)) {
+                Storage::disk('public')->delete($announcement->video_path);
+            }
+            $validated['video_path'] = null;
+        }
+
+        unset($validated['video'], $validated['remove_video']);
+
         $announcement->update($validated);
 
         ActivityLog::log('update_announcement', "Mengupdate pengumuman: {$announcement->title}", 'Announcement', $announcement->id);
@@ -84,6 +119,11 @@ class AnnouncementController extends Controller
     public function destroy(Announcement $announcement)
     {
         $title = $announcement->title;
+
+        if ($announcement->video_path && Storage::disk('public')->exists($announcement->video_path)) {
+            Storage::disk('public')->delete($announcement->video_path);
+        }
+
         $announcement->delete();
 
         ActivityLog::log('delete_announcement', "Menghapus pengumuman: {$title}", 'Announcement', null);

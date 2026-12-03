@@ -1265,4 +1265,122 @@ class SipPasarTest extends TestCase
         $merchantPage2->assertSee('Menampilkan 6–6 dari 6 data');
         $merchantPage2->assertSee('Pasar Pedagang 06');
     }
+
+    public function test_admin_announcement_video_upload_replace_remove_and_playback(): void
+    {
+        Storage::fake('public');
+
+        $admin = User::where('email', 'admin@sip-pasar.test')->first();
+        $merchant = User::where('email', 'pedagang@sip-pasar.test')->first();
+
+        // 1. Form create & edit memiliki enctype multipart/form-data dan komponen Video Pengumuman
+        $this->actingAs($admin)->get('/admin/announcements/create')
+            ->assertStatus(200)
+            ->assertSee('enctype="multipart/form-data"', false)
+            ->assertSee('Video Pengumuman')
+            ->assertSee('MP4, MOV, dan WebM');
+
+        // 2. Tolak format non-video (JPG) dan ukuran > 100 MB
+        $this->actingAs($admin)->post('/admin/announcements', [
+            'title' => 'Pengumuman Format Salah',
+            'content' => 'Isi pengumuman',
+            'video' => UploadedFile::fake()->image('gambar.jpg'),
+        ])->assertSessionHasErrors(['video']);
+
+        $this->actingAs($admin)->post('/admin/announcements', [
+            'title' => 'Pengumuman Terlalu Besar',
+            'content' => 'Isi pengumuman',
+            'video' => UploadedFile::fake()->create('terlalu-besar.mp4', 102401, 'video/mp4'),
+        ])->assertSessionHasErrors(['video']);
+
+        // 3. Membuat pengumuman tanpa video tetap berfungsi normal
+        $this->actingAs($admin)->post('/admin/announcements', [
+            'title' => 'Pengumuman Tanpa Video',
+            'content' => 'Informasi teks saja tanpa video.',
+        ])->assertRedirect('/admin/announcements');
+
+        $noVideo = Announcement::where('title', 'Pengumuman Tanpa Video')->first();
+        $this->assertNotNull($noVideo);
+        $this->assertNull($noVideo->video_path);
+
+        $this->actingAs($merchant)->get("/user/announcements/{$noVideo->id}")
+            ->assertStatus(200)
+            ->assertSee('Pengumuman Tanpa Video')
+            ->assertDontSee('<video controls', false);
+
+        // 4. Membuat pengumuman dengan video MP4
+        $this->actingAs($admin)->post('/admin/announcements', [
+            'title' => 'Pengumuman Dengan Video',
+            'content' => 'Simak video sosialisasi pasar rakyat.',
+            'video' => UploadedFile::fake()->create('sosialisasi.mp4', 2048, 'video/mp4'),
+        ])->assertRedirect('/admin/announcements');
+
+        $withVideo = Announcement::where('title', 'Pengumuman Dengan Video')->first();
+        $this->assertNotNull($withVideo);
+        $this->assertNotNull($withVideo->video_path);
+        $this->assertStringStartsWith('videos/announcements/', $withVideo->video_path);
+        Storage::disk('public')->assertExists($withVideo->video_path);
+
+        // 5. Video tampil pada daftar Admin, daftar User Dashboard, dan detail pengumuman User
+        $this->actingAs($admin)->get('/admin/announcements')
+            ->assertStatus(200)
+            ->assertSee('Pengumuman Dengan Video')
+            ->assertSee('<video controls preload="metadata"', false)
+            ->assertSee($withVideo->video_url, false);
+
+        $this->actingAs($merchant)->get('/user/dashboard')
+            ->assertStatus(200)
+            ->assertSee('Pengumuman Dengan Video')
+            ->assertSee('<video controls preload="metadata"', false)
+            ->assertSee($withVideo->video_url, false);
+
+        $this->actingAs($merchant)->get("/user/announcements/{$withVideo->id}")
+            ->assertStatus(200)
+            ->assertSee('Pengumuman Dengan Video')
+            ->assertSee('<video controls preload="metadata"', false)
+            ->assertSee($withVideo->video_url, false);
+
+        // 6. Edit dan ganti video -> video lama terhapus, video baru tersimpan
+        $oldVideoPath = $withVideo->video_path;
+        $this->actingAs($admin)->put("/admin/announcements/{$withVideo->id}", [
+            'title' => 'Pengumuman Video Baru',
+            'content' => 'Video telah diperbarui.',
+            'video' => UploadedFile::fake()->create('sosialisasi-baru.webm', 1536, 'video/webm'),
+        ])->assertRedirect('/admin/announcements');
+
+        $withVideo->refresh();
+        $this->assertNotEquals($oldVideoPath, $withVideo->video_path);
+        Storage::disk('public')->assertMissing($oldVideoPath);
+        Storage::disk('public')->assertExists($withVideo->video_path);
+
+        // 7. Hapus video tanpa menghapus pengumuman (remove_video = 1)
+        $replacedVideoPath = $withVideo->video_path;
+        $this->actingAs($admin)->put("/admin/announcements/{$withVideo->id}", [
+            'title' => 'Pengumuman Video Dihapus',
+            'content' => 'Video dihapus tanpa menghapus pengumuman.',
+            'remove_video' => '1',
+        ])->assertRedirect('/admin/announcements');
+
+        $withVideo->refresh();
+        $this->assertNull($withVideo->video_path);
+        Storage::disk('public')->assertMissing($replacedVideoPath);
+        $this->assertDatabaseHas('announcements', ['id' => $withVideo->id, 'title' => 'Pengumuman Video Dihapus']);
+
+        // 8. Hapus pengumuman -> file video terkait ikut terhapus
+        $this->actingAs($admin)->post('/admin/announcements', [
+            'title' => 'Pengumuman Akan Dihapus',
+            'content' => 'Akan dihapus bersama videonya.',
+            'video' => UploadedFile::fake()->create('hapus.mov', 1024, 'video/quicktime'),
+        ])->assertRedirect('/admin/announcements');
+
+        $toDelete = Announcement::where('title', 'Pengumuman Akan Dihapus')->first();
+        $deleteVideoPath = $toDelete->video_path;
+        Storage::disk('public')->assertExists($deleteVideoPath);
+
+        $this->actingAs($admin)->delete("/admin/announcements/{$toDelete->id}")
+            ->assertRedirect('/admin/announcements');
+
+        $this->assertDatabaseMissing('announcements', ['id' => $toDelete->id]);
+        Storage::disk('public')->assertMissing($deleteVideoPath);
+    }
 }

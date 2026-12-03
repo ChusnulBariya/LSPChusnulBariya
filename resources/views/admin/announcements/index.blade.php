@@ -23,7 +23,17 @@
             <tbody class="divide-y divide-gray-100">
                 @forelse($announcements as $item)
                 <tr class="hover:bg-gray-50">
-                    <td class="px-5 py-4 text-sm font-medium text-gray-900">{{ $item->title }}</td>
+                    <td class="px-5 py-4 text-sm font-medium text-gray-900">
+                        <div>{{ $item->title }}</div>
+                        @if($item->video_path)
+                        <div class="mt-2">
+                            <video controls preload="metadata" class="w-full max-w-[240px] max-h-36 rounded-lg bg-black">
+                                <source src="{{ $item->video_url }}" type="{{ $item->video_mime_type }}">
+                                Browser Anda tidak mendukung pemutaran video HTML5.
+                            </video>
+                        </div>
+                        @endif
+                    </td>
                     <td class="px-5 py-4">
                         <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-medium {{ $item->status === 'published' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600' }}">
                             {{ $item->status_label }}
